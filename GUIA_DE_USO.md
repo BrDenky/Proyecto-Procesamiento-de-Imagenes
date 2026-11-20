@@ -95,12 +95,25 @@ elige el **par de años** que se revisa (por ejemplo 2019→2020).
 ## 5. Cómo hacer la validación (lo más importante de este avance)
 
 Ya está generada una muestra de **160 puntos** para el par **2019→2020** en
-`data/validacion/muestra_2019_2020.csv`. Falta **etiquetarla**.
+`data/validacion/muestra_2019_2020.csv`, sorteada con el método actual (Cloud Score+). Falta
+**etiquetarla**.
+
+**¿Por qué 2019→2020 y no un par más reciente?** Para etiquetar hace falta una imagen de alta
+resolución de antes y otra de después. En una prueba con 30 puntos al azar del cantón, el
+par 2019→2020 tenía ambas en 14 puntos (en un plazo de 2 años) y el 2022→2023 solo en 5. La
+**exhaustividad** de los pares recientes se mide aparte con la SNGR (paso 4).
+
+**Antes de empezar (método congelado):** no cambie parámetros en la barra lateral mientras
+etiqueta. La pestaña muestra 🔒 si el método coincide con el de la muestra y ⚠️ si cambió.
 
 **Paso 1 · Generar muestra** — ya hecho. Solo se repite para otro par de años o para más puntos.
 
-**Paso 2 · Etiquetar** — para cada punto la app muestra la imagen satelital **antes** y
-**después** y una imagen de alta resolución. Hay que responder:
+**Paso 2 · Etiquetar** — para cada punto la app muestra la imagen Sentinel-2 **antes** y
+**después** y, debajo, **dos imágenes de alta resolución (Esri Wayback) con su fecha real de
+captura**: elija en *Antes* una anterior a fines de 2019 y en *Después* una posterior a
+enero de 2020 (la app las propone sola). Si no hay imagen posterior, la app lo avisa: use
+Google Earth Pro o marque *Incierto*. Las fechas usadas se guardan en las notas del punto.
+Hay que responder:
 
 - **Deslizamiento:** se ve una cicatriz en la ladera (tierra o roca expuesta, forma alargada
   hacia abajo, material acumulado al pie).
@@ -116,6 +129,12 @@ siguiente**. Se guarda automáticamente; se puede parar y seguir otro día.
 **Para mayor certeza:** descargue el **KML** (paso 1), ábralo en **Google Earth Pro** y use el
 botón del reloj (*imágenes históricas*) para ver fotos de alta resolución de 2019 y 2020. Anote
 las etiquetas en el CSV (columnas `etiqueta` y `causa`) e impórtelo en el paso 2.
+
+**Segunda revisión (obligatoria para un resultado defendible):** en el paso 2, despliegue
+*Segunda revisión* y descargue el CSV (o el KML) con **32 puntos (20 %)**. Otra persona los
+etiqueta **sin ver** el modelo ni las etiquetas del primero y luego se carga su CSV en el mismo
+lugar. El paso 3 muestra el **kappa de Cohen**: si es menor que 0,60, revisen juntos los
+desacuerdos y precisen el criterio antes de confiar en las métricas.
 
 **Paso 3 · Resultados** — aparece automáticamente:
 

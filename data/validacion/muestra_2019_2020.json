@@ -1,11 +1,11 @@
 {
-  "generado_utc": "2026-11-11T05:22:47+00:00",
-  "version_deslizamientos": "0.3.0",
-  "version_earthengine_api": "1.7.51",
-  "python": "3.13.7",
+  "generado_utc": "2026-11-20T06:58:33+00:00",
+  "version_deslizamientos": "0.5.0",
+  "version_earthengine_api": "1.7.53",
+  "python": "3.13.14",
   "conjuntos_de_datos": {
     "sentinel2_sr": "COPERNICUS/S2_SR_HARMONIZED",
-    "sentinel2_nubes": "COPERNICUS/S2_CLOUD_PROBABILITY",
+    "sentinel2_nubes": "GOOGLE/CLOUD_SCORE_PLUS/V1/S2_HARMONIZED (o COPERNICUS/S2_CLOUD_PROBABILITY)",
     "sentinel1": "COPERNICUS/S1_GRD",
     "dem": "COPERNICUS/DEM/GLO30_2024_1",
     "cobertura": "ESA/WorldCover/v200",
@@ -15,7 +15,7 @@
   },
   "parametros": {
     "gee": {
-      "project": "cotacachi-513704"
+      "project": "galapagossafe"
     },
     "aoi": {
       "shapefile": "data/aoi/Cotacachi.shp",
@@ -29,7 +29,9 @@
     "sentinel2": {
       "scene_cloud_max": 70,
       "cloud_prob_thresh": 40,
-      "mask_shadows": true
+      "mask_shadows": false,
+      "cloud_mask": "cloudscore_plus",
+      "cs_threshold": 0.6
     },
     "calidad": {
       "min_obs": 3,
@@ -60,14 +62,20 @@
       "post_days": 180,
       "gap_days": 5,
       "radius_km": 3.0
+    },
+    "sngr": {
+      "extract": "data/sngr/sngr_cotacachi_2010_2023.csv",
+      "canton": "Cotacachi",
+      "buffer_m": 200,
+      "fire_buffer_m": 500
     }
   },
   "diseno": {
     "pair_label": "2019→2020",
     "stratum_area_km2": {
-      "NONE": 1644.0710971316707,
-      "A_ONLY": 1.7030197445736155,
-      "BOTH": 1.437398477495261
+      "NONE": 1662.3617045138142,
+      "A_ONLY": 2.3528343269751453,
+      "BOTH": 1.6126720308761298
     },
     "n_requested": {
       "BOTH": 60,
@@ -78,6 +86,5 @@
     "block_km": 5.0,
     "test_fraction": 0.5,
     "scale_m": 10
-  },
-  "aoi": "FAO GAUL 2025 nivel 2: Cotacachi, Imbabura"
+  }
 }

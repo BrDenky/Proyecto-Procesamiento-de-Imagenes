@@ -1,11 +1,11 @@
 {
-  "generado_utc": "2026-11-20T06:13:20+00:00",
-  "version_deslizamientos": "0.3.0",
+  "generado_utc": "2026-11-20T07:00:49+00:00",
+  "version_deslizamientos": "0.5.0",
   "version_earthengine_api": "1.7.53",
   "python": "3.13.14",
   "conjuntos_de_datos": {
     "sentinel2_sr": "COPERNICUS/S2_SR_HARMONIZED",
-    "sentinel2_nubes": "COPERNICUS/S2_CLOUD_PROBABILITY",
+    "sentinel2_nubes": "GOOGLE/CLOUD_SCORE_PLUS/V1/S2_HARMONIZED (o COPERNICUS/S2_CLOUD_PROBABILITY)",
     "sentinel1": "COPERNICUS/S1_GRD",
     "dem": "COPERNICUS/DEM/GLO30_2024_1",
     "cobertura": "ESA/WorldCover/v200",
@@ -29,7 +29,9 @@
     "sentinel2": {
       "scene_cloud_max": 70,
       "cloud_prob_thresh": 40,
-      "mask_shadows": true
+      "mask_shadows": false,
+      "cloud_mask": "cloudscore_plus",
+      "cs_threshold": 0.6
     },
     "calidad": {
       "min_obs": 3,

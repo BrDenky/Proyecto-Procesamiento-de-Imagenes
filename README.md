@@ -44,6 +44,26 @@ validado.
 
 Verificado con Earth Engine real y pruebas automatizadas (unitarias + integración).
 
+## Protocolo de validación (v0.5)
+
+| Pregunta | Referencia | Par | Dónde |
+|---|---|---|---|
+| ¿Cuánto de lo marcado es deslizamiento? (precisión) | Fotointerpretación ciega de 160 puntos, con 20 % revisado por un 2º intérprete (kappa de Cohen) | 2019→2020 | Validación → pasos 2 y 3 |
+| ¿Cuántos eventos reales encuentra? (exhaustividad) | Registro de eventos SNGR, comparado con la línea base al azar | 2019→2023 | Validación → paso 4 |
+
+- **Método congelado**: Cloud Score+ (cs_cdf ≥ 0,60) sin SCL, ΔNDVI < −0,25, pendiente > 15°,
+  NDVI previo > 0,40, unidad mínima de 5 píxeles. Los parámetros quedan en el JSON de la muestra;
+  la app (🔒/⚠️) y `deslizamientos validar` avisan si cambian después del sorteo.
+- **Por qué 2019→2020 para fotointerpretar**: en 30 puntos al azar, Esri Wayback tiene imagen
+  de alta resolución antes y después (≤ 2 años) en 14 puntos para 2019→2020 y solo en 5 para
+  2022→2023.
+- **Imágenes de referencia**: Esri World Imagery Wayback (fecha real de captura por punto,
+  registrada en las notas) y Google Earth Pro. Planet NICFI se descartó: el programa gratuito
+  terminó el 23-01-2025.
+- **Segunda revisión**: `double_review_ids` elige el 20 % de cada estrato (semilla fija);
+  exportación sin estrato ni datos del modelo; `muestra_AAAA_AAAA_revision2.csv` con sus
+  etiquetas.
+
 ## Fuente de verdad: registro de eventos de la SNGR (v0.4)
 
 `Base_Eventos_2010_2023.csv` (Secretaría de Gestión de Riesgos) se filtra al cantón y se guarda
