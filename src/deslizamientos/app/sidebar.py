@@ -49,7 +49,24 @@ def render_settings_form(defaults: Settings) -> Settings:
 
         with st.expander("Detección (Sentinel-2 + DEM)", expanded=True):
             d = current.deteccion
-            ndvi_drop = st.slider("Caída de NDVI (ΔNDVI <)", -0.8, -0.05, d.ndvi_drop, 0.01)
+            threshold_mode = st.radio(
+                "Umbral de ΔNDVI",
+                ["adaptativo", "fijo"],
+                index=0 if d.threshold_mode == "adaptativo" else 1,
+                format_func=lambda v: "Adaptativo por pendiente" if v == "adaptativo" else "Fijo",
+                horizontal=True,
+                help="Adaptativo: k desviaciones del ruido de ΔNDVI de la vegetación estable en "
+                "cada clase de pendiente (las laderas tienen menos ruido y caídas más pequeñas).",
+            )
+            adaptive_k = st.slider(
+                "k (desviaciones, modo adaptativo)", 2.0, 6.0, float(d.adaptive_k), 0.1
+            )
+            adaptive_min = st.slider(
+                "Caída mínima (modo adaptativo)", -0.30, -0.03, float(d.adaptive_min_drop), 0.01
+            )
+            ndvi_drop = st.slider(
+                "Caída de NDVI (modo fijo, ΔNDVI <)", -0.8, -0.05, d.ndvi_drop, 0.01
+            )
             slope_min = st.slider("Pendiente mínima (°)", 0, 45, int(d.slope_min_deg))
             ndvi_pre_min = st.slider(
                 "NDVI previo mínimo",
@@ -162,6 +179,9 @@ def render_settings_form(defaults: Settings) -> Settings:
                     exclude_cropland=exclude_cropland,
                     exclude_burned=exclude_burned,
                     stats_scale=int(stats_scale),
+                    threshold_mode=threshold_mode,
+                    adaptive_k=float(adaptive_k),
+                    adaptive_min_drop=float(adaptive_min),
                 ),
                 sentinel1=Sentinel1Config(orbit, change_db, current.sentinel1.speckle_radius_m),
                 eventos=current.eventos,

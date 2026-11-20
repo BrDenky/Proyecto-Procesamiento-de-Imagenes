@@ -25,6 +25,7 @@ La misma función sirve para pares de años y para ventanas pre/post de eventos 
 
 from __future__ import annotations
 
+import itertools
 from dataclasses import dataclass
 
 import ee
@@ -56,6 +57,80 @@ class ChangeResult:
         return self.mask_a.mask().rename("evidence")
 
 
+# Clases de pendiente (°) para estimar el ruido de ΔNDVI en el umbral adaptativo.
+SLOPE_BINS = (0, 5, 15, 25, 35, 45, 90)
+STABLE_NDVI_PRE = 0.6  # vegetación densa: allí el ΔNDVI es casi todo ruido (cambios raros)
+NOISE_SCALE_M = 60
+
+
+def slope_class(slope: ee.Image) -> ee.Image:
+    cls = ee.Image(0)
+    for i, (lo, hi) in enumerate(itertools.pairwise(SLOPE_BINS)):
+        cls = cls.where(slope.gte(lo).And(slope.lt(hi)), i)
+    return cls.rename("slope_class").toInt()
+
+
+def noise_by_slope(
+    d_ndvi: ee.Image, ndvi_pre: ee.Image, valid: ee.Image, slope: ee.Image, region: ee.Geometry
+) -> ee.List:
+    """σ robusto de ΔNDVI (IQR / 1,349) en vegetación estable, por clase de pendiente.
+
+    Devuelve una ``ee.List`` (calculada en el servidor) con un σ por clase de ``SLOPE_BINS``;
+    las clases sin píxeles toman el σ global.
+    """
+    stable = valid.And(ndvi_pre.gt(STABLE_NDVI_PRE))
+    data = d_ndvi.updateMask(stable).addBands(slope_class(slope))
+    reducer = ee.Reducer.percentile([25, 75])
+    groups = ee.List(
+        data.reduceRegion(
+            reducer.group(groupField=1, groupName="cls"),
+            region,
+            NOISE_SCALE_M,
+            maxPixels=1e10,
+            tileScale=8,
+            bestEffort=True,
+        ).get("groups")
+    )
+    overall = data.select(0).reduceRegion(
+        reducer, region, NOISE_SCALE_M * 2, maxPixels=1e10, tileScale=8, bestEffort=True
+    )
+    first = ee.String(overall.keys().get(0))
+    overall_sigma = (
+        ee.Number(overall.get(overall.keys().get(1))).subtract(overall.get(first)).divide(1.349)
+    )
+
+    def sigma_of(group):
+        g = ee.Dictionary(group)
+        return ee.Number(g.get("p75")).subtract(g.get("p25")).divide(1.349)
+
+    by_cls = ee.Dictionary.fromLists(
+        groups.map(lambda g: ee.Number(ee.Dictionary(g).get("cls")).format("%d")),
+        groups.map(sigma_of),
+    )
+    return ee.List([by_cls.get(str(i), overall_sigma) for i in range(len(SLOPE_BINS) - 1)])
+
+
+def adaptive_threshold(
+    d_ndvi: ee.Image,
+    ndvi_pre: ee.Image,
+    valid: ee.Image,
+    slope: ee.Image,
+    region: ee.Geometry,
+    k: float,
+    min_drop: float,
+) -> ee.Image:
+    """Umbral de ΔNDVI por píxel: min(min_drop, −k·σ(clase de pendiente)).
+
+    En laderas el ΔNDVI de la vegetación estable varía menos que en terreno plano (el composite
+    anual y la geometría de iluminación "comprimen" las diferencias), por lo que un umbral fijo
+    es mucho más exigente en las laderas, justamente donde se buscan deslizamientos.
+    """
+    sigmas = noise_by_slope(d_ndvi, ndvi_pre, valid, slope, region)
+    classes = list(range(len(SLOPE_BINS) - 1))
+    sigma = slope_class(slope).remap(classes, sigmas).rename("sigma")
+    return sigma.multiply(-k).min(min_drop).rename("threshold")
+
+
 def _minimum_mapping_unit(mask: ee.Image, min_pixels: int) -> ee.Image:
     """Descarta parches con menos de ``min_pixels`` píxeles conectados (8-conectividad).
 
@@ -77,6 +152,7 @@ def detect_change(
     min_obs: int,
     after: ee.Image | None = None,
     burned: ee.Image | None = None,
+    region: ee.Geometry | None = None,
 ) -> ChangeResult:
     """Compara dos composites (salida de ``sentinel2.composite``).
 
@@ -88,6 +164,7 @@ def detect_change(
         min_obs: observaciones limpias mínimas por píxel en cada composite.
         after: composite posterior a ``post`` para verificar persistencia (opcional).
         burned: 1 donde hubo quema en el periodo; se excluye de B si ``cfg.exclude_burned``.
+        region: AOI; necesaria con ``cfg.threshold_mode == "adaptativo"`` (estima el ruido).
     """
     valid = pre.select("n_obs").gte(min_obs).And(post.select("n_obs").gte(min_obs))
 
@@ -100,7 +177,21 @@ def detect_change(
     ndvi_pre = pre.select("NDVI").rename("NDVI_pre")
 
     # --- Variante A: solo cambio espectral --------------------------------------------
-    raw_a = deltas.select("dNDVI").lt(cfg.ndvi_drop).And(valid).unmask(0)
+    if cfg.threshold_mode == "adaptativo":
+        if region is None:
+            raise ValueError("El umbral adaptativo necesita la región (AOI).")
+        threshold = adaptive_threshold(
+            deltas.select("dNDVI"),
+            ndvi_pre,
+            valid,
+            slope,
+            region,
+            cfg.adaptive_k,
+            cfg.adaptive_min_drop,
+        )
+    else:
+        threshold = ee.Image.constant(cfg.ndvi_drop)
+    raw_a = deltas.select("dNDVI").lt(threshold).And(valid).unmask(0)
 
     # --- Variante B: A + filtros de contexto -------------------------------------------
     context = slope.gt(cfg.slope_min_deg).And(ndvi_pre.gt(cfg.ndvi_pre_min)).And(allowed)
@@ -118,7 +209,7 @@ def detect_change(
     score = mask_b.add(mask_b.And(soil_exposed))
     if after is not None:
         ndvi_post = post.select("NDVI")
-        lost = pre.select("NDVI").subtract(ndvi_post)  # > |ndvi_drop| en los candidatos
+        lost = pre.select("NDVI").subtract(ndvi_post)  # > |umbral| en los candidatos
         recovered = after.select("NDVI").subtract(ndvi_post).divide(lost)
         persistent = (
             recovered.lt(cfg.max_recovery).And(after.select("n_obs").gte(min_obs)).unmask(0)

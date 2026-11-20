@@ -112,9 +112,20 @@ class DetectionConfig:
     exclude_cropland: bool = False
     exclude_burned: bool = False
     stats_scale: int = 30
+    # Umbral de ΔNDVI: "fijo" (ndvi_drop en todo el cantón) o "adaptativo" (k desviaciones del
+    # ruido de ΔNDVI en vegetación estable de cada clase de pendiente, medido en cada par).
+    threshold_mode: str = "adaptativo"
+    adaptive_k: float = 5.5
+    adaptive_min_drop: float = -0.15  # caída mínima exigida aunque el ruido sea muy bajo
 
     def __post_init__(self) -> None:
         _check(-2 <= self.ndvi_drop < 0, "ndvi_drop debe ser negativo (caída de NDVI).")
+        _check(
+            self.threshold_mode in ("fijo", "adaptativo"),
+            "threshold_mode debe ser 'fijo' o 'adaptativo'.",
+        )
+        _check(0 < self.adaptive_k <= 10, "adaptive_k debe estar en (0, 10].")
+        _check(-1 <= self.adaptive_min_drop < 0, "adaptive_min_drop debe ser negativo.")
         _check(0 <= self.slope_min_deg < 90, "slope_min_deg debe estar en [0, 90).")
         _check(-1 <= self.ndvi_pre_min <= 1, "ndvi_pre_min debe estar en [-1, 1].")
         _check(-2 <= self.bsi_increase_min <= 2, "bsi_increase_min debe estar en [-2, 2].")

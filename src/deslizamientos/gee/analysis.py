@@ -53,6 +53,7 @@ class Analysis:
             min_obs=self.settings.calidad.min_obs,
             after=after,
             burned=self.pair_burned(pair),
+            region=self.aoi,
         )
 
     # --- Factores de confusión ----------------------------------------------------------

@@ -30,7 +30,15 @@ reliable_coverage = 0.80    # fracción del AOI con >= min_obs para "confiable"
 caution_coverage = 0.50     # por debajo de esto el año se excluye
 
 [deteccion]
-ndvi_drop = -0.25           # ΔNDVI máximo (caída abrupta)
+# Umbral de ΔNDVI adaptativo por pendiente: en laderas el ruido de ΔNDVI de la vegetación estable
+# es ~40 % menor que en terreno plano, y un umbral fijo de -0,25 casi no detectaba cicatrices allí.
+# Umbral por clase de pendiente = min(adaptive_min_drop, -adaptive_k · σ_clase), con σ medido en
+# cada par (IQR/1,349 de ΔNDVI con NDVI previo > 0,6). k=5,5 y piso -0,15 se eligieron entre 3
+# configuraciones comparando eventos SNGR y controles al azar (ver README, v0.6).
+threshold_mode = "adaptativo"   # "adaptativo" o "fijo"
+adaptive_k = 5.5
+adaptive_min_drop = -0.15
+ndvi_drop = -0.25           # ΔNDVI máximo (solo con threshold_mode = "fijo")
 slope_min_deg = 15          # pendiente mínima
 ndvi_pre_min = 0.40         # el píxel debía estar vegetado antes del evento
 bsi_increase_min = 0.05     # aumento mínimo del índice de suelo desnudo

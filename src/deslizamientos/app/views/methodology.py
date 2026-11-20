@@ -24,7 +24,7 @@ La app implementa el diseño mínimo propuesto (sección 6):
 |---|---|
 | Auditoría de disponibilidad de imágenes | Cobertura por año + auditoría de escenas (ids, fechas, nubosidad) |
 | Factor de escala 0,0001 y máscara de nubes y sombras | Reflectancia 0–1, Cloud Score+ (o s2cloudless + SCL) |
-| Variante A: cambio espectral | ΔNDVI < {d.ndvi_drop} con datos válidos |
+| Variante A: cambio espectral | ΔNDVI bajo el umbral ({_threshold_text(d)}) con datos válidos |
 | Variante B: A + filtros topográficos y de cobertura | + pendiente, vegetación previa, WorldCover{", quemas MODIS" if d.exclude_burned else ""} |
 | Referencia independiente y muestras negativas | Muestra estratificada etiquetada por fotointerpretación, con causa del cambio |
 | Calibración y prueba separadas espacialmente | Bloques de grilla asignados a calibración o prueba |
@@ -41,7 +41,7 @@ La app implementa el diseño mínimo propuesto (sección 6):
 4. **Diagnóstico de calidad** — fracción del AOI con ≥ {q.min_obs} observaciones limpias; cada año
    se clasifica como *confiable*, *precaución* o *excluido*. Los excluidos se saltan en la serie.
 5. **Detección de cambio** (misma unidad mínima de {d.min_patch_pixels} píxeles para ambas variantes):
-   - **A:** ΔNDVI < {d.ndvi_drop} y ≥ {q.min_obs} obs. en ambos años;
+   - **A:** ΔNDVI bajo el umbral ({_threshold_text(d)}) y ≥ {q.min_obs} obs. en ambos años;
    - **B:** A + pendiente > {d.slope_min_deg:.0f}°, NDVI previo > {d.ndvi_pre_min} y cobertura permitida;
    - confianza de B: +1 si ΔBSI > {d.bsi_increase_min} (suelo expuesto), +1 si el año siguiente se
      recupera menos del {d.max_recovery:.0%} del NDVI perdido (persistencia).
@@ -86,3 +86,12 @@ def _cloud_text(s2) -> str:
     else:
         text = f"s2cloudless, probabilidad < {s2.cloud_prob_thresh:.0f} %"
     return text + (" + sombras/cirros SCL" if s2.mask_shadows else "")
+
+
+def _threshold_text(d) -> str:
+    if d.threshold_mode == "adaptativo":
+        return (
+            f"adaptativo: ΔNDVI < min({d.adaptive_min_drop}, −{d.adaptive_k}·σ), con σ el ruido "
+            "robusto de ΔNDVI en vegetación estable de cada clase de pendiente"
+        )
+    return f"fijo: ΔNDVI < {d.ndvi_drop}"

@@ -57,3 +57,15 @@ def test_invalid_values_raise(factory):
 def test_settings_are_hashable_for_caching():
     assert hash(Settings()) == hash(Settings())
     assert Settings() != Settings.from_dict({"deteccion": {"ndvi_drop": -0.3}})
+
+
+def test_threshold_mode_validation():
+    import pytest
+
+    from deslizamientos.config import ConfigError, DetectionConfig
+
+    assert DetectionConfig().threshold_mode == "adaptativo"
+    assert DetectionConfig().adaptive_k == 5.5
+    for bad in ({"threshold_mode": "otro"}, {"adaptive_k": 0}, {"adaptive_min_drop": 0.1}):
+        with pytest.raises(ConfigError):
+            DetectionConfig(**bad)
