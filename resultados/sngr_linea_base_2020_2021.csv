@@ -1,5 +1,5 @@
 variante,control,eventos_detectados,eventos_evaluables,tasa_eventos_%,control_detectados,control_evaluables,tasa_azar_%,veces_sobre_azar,p_fisher
-A,azar_canton,4,16,25.0,157,798,19.7,1.27,0.3929
-A,anillo_1_3km,4,16,25.0,50,293,17.1,1.46,0.2994
-B,azar_canton,3,16,18.8,103,798,12.9,1.45,0.347
-B,anillo_1_3km,3,16,18.8,33,293,11.3,1.66,0.2819
+A,azar_canton,7,16,43.8,215,798,26.9,1.62,0.1153
+A,anillo_1_3km,7,16,43.8,64,293,21.8,2.0,0.0487
+B,azar_canton,6,16,37.5,173,798,21.7,1.73,0.1165
+B,anillo_1_3km,6,16,37.5,53,293,18.1,2.07,0.0624

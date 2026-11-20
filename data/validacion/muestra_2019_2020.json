@@ -1,6 +1,6 @@
 {
-  "generado_utc": "2026-11-20T06:58:33+00:00",
-  "version_deslizamientos": "0.5.0",
+  "generado_utc": "2026-11-20T21:54:38+00:00",
+  "version_deslizamientos": "0.6.0",
   "version_earthengine_api": "1.7.53",
   "python": "3.13.14",
   "conjuntos_de_datos": {
@@ -50,7 +50,10 @@
       "exclude_builtup": true,
       "exclude_cropland": false,
       "exclude_burned": false,
-      "stats_scale": 30
+      "stats_scale": 30,
+      "threshold_mode": "adaptativo",
+      "adaptive_k": 5.5,
+      "adaptive_min_drop": -0.15
     },
     "sentinel1": {
       "orbit_pass": "DESCENDING",
@@ -73,9 +76,9 @@
   "diseno": {
     "pair_label": "2019→2020",
     "stratum_area_km2": {
-      "NONE": 1662.3617045138142,
-      "A_ONLY": 2.3528343269751453,
-      "BOTH": 1.6126720308761298
+      "NONE": 1656.8164385839993,
+      "A_ONLY": 3.8935053188641713,
+      "BOTH": 5.61726696880194
     },
     "n_requested": {
       "BOTH": 60,

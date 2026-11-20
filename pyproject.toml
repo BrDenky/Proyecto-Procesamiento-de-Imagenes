@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "deslizamientos"
-version = "0.5.0"
+version = "0.6.0"
 description = "Detección de candidatos a deslizamientos de tierra en Cotacachi (Ecuador) con Sentinel-2, Sentinel-1 y DEM sobre Google Earth Engine."
 readme = "README.md"
 requires-python = ">=3.11"

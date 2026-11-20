@@ -1,17 +1,17 @@
 sngr_id,fecha,tipo,parroquia,sector,lat,lon,metros_via,evidencia_%,evaluable,detectado_A,detectado_B,area_A_m2,area_B_m2,dNDVI_min
-42868,2020-02-15,DESLIZAMIENTO,6 De Julio De Cuellaje (Cab. En Cuellaje),"La Magdalena, vía Cuellaje - La Magdalena",0.404479,-78.529462,45.0,100,True,True,True,3130,2228,-0.43
-42870,2020-02-25,DESLIZAMIENTO,Apuela,"La Paz, vía Apuela - Cuellaje",0.392247,-78.521681,20.0,100,True,False,False,0,0,-0.255
-42878,2020-04-19,DESLIZAMIENTO,Peñaherrera,"Nangulvi Bajo, vía Nagulvi - García Moreno.",0.3298,-78.5437,30.0,100,True,False,False,0,0,-0.297
-42897,2020-11-17,DESLIZAMIENTO,Plaza Gutierrez (Calvario),"Tabla Chupa, Cuicocha-Apuela",0.3383,-78.4281,45.0,100,True,True,True,8023,4671,-0.683
+42868,2020-02-15,DESLIZAMIENTO,6 De Julio De Cuellaje (Cab. En Cuellaje),"La Magdalena, vía Cuellaje - La Magdalena",0.404479,-78.529462,45.0,100,True,True,True,3130,2431,-0.43
+42870,2020-02-25,DESLIZAMIENTO,Apuela,"La Paz, vía Apuela - Cuellaje",0.392247,-78.521681,20.0,100,True,True,True,386,386,-0.255
+42878,2020-04-19,DESLIZAMIENTO,Peñaherrera,"Nangulvi Bajo, vía Nagulvi - García Moreno.",0.3298,-78.5437,30.0,100,True,True,False,119,0,-0.297
+42897,2020-11-17,DESLIZAMIENTO,Plaza Gutierrez (Calvario),"Tabla Chupa, Cuicocha-Apuela",0.3383,-78.4281,45.0,100,True,True,True,9343,6398,-0.683
 49051,2021-01-05,DESLIZAMIENTO,Plaza Gutiérrez (Calvario),La Delicia,0.34545,-78.423494,25.0,100,True,False,False,0,0,-0.202
 49053,2021-01-06,DESLIZAMIENTO,Apuela,"Carzapamba, vía Cazarpamba - Irubi",0.3872,-78.4674,50.0,100,True,False,False,0,0,-0.282
 49069,2021-03-05,DESLIZAMIENTO,Imantag,"El Morlan, vía Imantag el Morlan",0.3571,-78.2662,25.0,100,True,False,False,0,0,-0.224
 49071,2021-03-05,DESLIZAMIENTO,Plaza Gutiérrez (Calvario),"San Rosa, vía Santa Rosa - La Delicia",0.34545,-78.423494,45.0,100,True,False,False,0,0,-0.202
-49164,2021-10-31,DESLIZAMIENTO,Imantag,Vía Imantag - Atuntaqui,0.3533,-78.2382,10.0,100,True,True,False,1117,0,-0.347
+49164,2021-10-31,DESLIZAMIENTO,Imantag,Vía Imantag - Atuntaqui,0.3533,-78.2382,10.0,100,True,False,False,0,0,-0.347
 49172,2021-12-13,DESLIZAMIENTO,6 De Julio De Cuellaje (Cab. En Cuellaje),Cuellaje – Peñaherrera,0.458421,-78.529854,15.0,100,True,False,False,0,0,-0.124
 49173,2021-12-13,DESLIZAMIENTO,Plaza Gutiérrez (Calvario),"Tabla Chupa, vía Cuicocha - Apuela",0.3422,-78.4199,45.0,100,True,False,False,0,0,-0.242
-49180,2021-12-12,DESLIZAMIENTO,Peñaherrera,San Pedro,0.3049,-78.5754,10.0,100,True,False,False,0,0,-0.327
-49181,2021-12-12,DESLIZAMIENTO,Peñaherrera,El Hueco,0.3704,-78.5307,20.0,100,True,True,True,3860,3047,-0.367
+49180,2021-12-12,DESLIZAMIENTO,Peñaherrera,San Pedro,0.3049,-78.5754,10.0,100,True,True,True,508,508,-0.327
+49181,2021-12-12,DESLIZAMIENTO,Peñaherrera,El Hueco,0.3704,-78.5307,20.0,100,True,True,True,4977,4571,-0.367
 49182,2021-12-12,DESLIZAMIENTO,6 De Julio De Cuellaje (Cab. En Cuellaje),Napoles,0.419,-78.5368,20.0,100,True,False,False,0,0,-0.206
 49183,2021-12-12,DESLIZAMIENTO,Plaza Gutiérrez (Calvario),La Delicia,0.3455,-78.4487,90.0,100,True,False,False,0,0,-0.291
-49184,2021-12-12,DESLIZAMIENTO,Apuela,Santa Rosa - Cazarpamba,0.3821,-78.4721,10.0,100,True,False,False,0,0,-0.411
+49184,2021-12-12,DESLIZAMIENTO,Apuela,Santa Rosa - Cazarpamba,0.3821,-78.4721,10.0,100,True,True,True,609,609,-0.411

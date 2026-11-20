@@ -44,6 +44,31 @@ validado.
 
 Verificado con Earth Engine real y pruebas automatizadas (unitarias + integración).
 
+## Umbral adaptativo por pendiente (v0.6)
+
+**Problema observado** (revisión en Google Earth y diagnóstico del par 2022→2023): el modelo
+detectaba cambios en terreno plano pero casi nada en laderas. Las laderas tienen tantos datos
+válidos como lo plano (~80 %), pero el ruido de ΔNDVI de la vegetación estable es ~40 % menor
+(σ 0,046 frente a 0,076) y las caídas extremas también (percentil 1: −0,15 frente a −0,30). Un
+umbral fijo de −0,25 equivalía a ~3,3σ en terreno plano y a más de 5σ en ladera.
+
+**Solución**: umbral por clase de pendiente (0–5–15–25–35–45–90°) igual a
+`min(−0,15, −5,5·σ)`, con σ = IQR/1,349 del ΔNDVI de píxeles con NDVI previo > 0,6, medido en
+cada par (`gee/detection.py: adaptive_threshold`). El modo fijo sigue disponible
+(`threshold_mode = "fijo"`).
+
+| Par | Umbral | Área A | % en laderas ≥ 15° | Plano < 5° | Eventos SNGR (A) | ×azar anillo (A) | Eventos SNGR (B) |
+|---|---|---|---|---|---|---|---|
+| 2021→2022 | fijo −0,25 | 6,0 km² | 38 % | 1,84 km² | 64 % | 1,62 (p 0,022) | 36 % |
+| 2021→2022 | adaptativo | 4,8 km² | 56 % | 0,46 km² | 68 % | 1,64 (p 0,014) | 50 % |
+| 2022→2023 | fijo −0,25 | 6,1 km² | 44 % | 1,55 km² | 54 % | 1,37 (p 0,053) | 33 % |
+| 2022→2023 | adaptativo | 7,6 km² | 64 % | 0,65 km² | 67 % | 1,34 (p 0,028) | 46 % |
+
+Se probaron k = 3,3 (piso −0,10), 4,5 y 5,5 (piso −0,15). Con k bajos el área crece 2–6 veces y
+los controles al azar también "aciertan", sin ganar discriminación. **Advertencia**: k se eligió
+mirando los eventos SNGR, así que la exhaustividad SNGR ya no es una prueba independiente de este
+parámetro; la prueba independiente es la fotointerpretación de la muestra (partición de prueba).
+
 ## Protocolo de validación (v0.5)
 
 | Pregunta | Referencia | Par | Dónde |
@@ -51,7 +76,7 @@ Verificado con Earth Engine real y pruebas automatizadas (unitarias + integraci�
 | ¿Cuánto de lo marcado es deslizamiento? (precisión) | Fotointerpretación ciega de 160 puntos, con 20 % revisado por un 2º intérprete (kappa de Cohen) | 2019→2020 | Validación → pasos 2 y 3 |
 | ¿Cuántos eventos reales encuentra? (exhaustividad) | Registro de eventos SNGR, comparado con la línea base al azar | 2019→2023 | Validación → paso 4 |
 
-- **Método congelado**: Cloud Score+ (cs_cdf ≥ 0,60) sin SCL, ΔNDVI < −0,25, pendiente > 15°,
+- **Método congelado**: Cloud Score+ (cs_cdf ≥ 0,60) sin SCL, umbral de ΔNDVI adaptativo por pendiente (k = 5,5, piso −0,15), pendiente > 15°,
   NDVI previo > 0,40, unidad mínima de 5 píxeles. Los parámetros quedan en el JSON de la muestra;
   la app (🔒/⚠️) y `deslizamientos validar` avisan si cambian después del sorteo.
 - **Por qué 2019→2020 para fotointerpretar**: en 30 puntos al azar, Esri Wayback tiene imagen
