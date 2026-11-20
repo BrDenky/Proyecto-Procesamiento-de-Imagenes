@@ -146,3 +146,20 @@ def test_compare_with_baseline():
     assert a.p_value < 0.01
     assert rows[("B", "azar")].lift is None  # 0 en controles
     assert a.as_dict()["tasa_azar_%"] == 10.0
+
+
+def test_nearest_candidates_and_near_count():
+    ev = _rec(1, 0.35, -78.5)
+    far = _rec(2, 0.45, -78.5)
+    cands = [
+        {"lat": 0.3501, "lon": -78.5, "confianza": "solo variante A"},  # ~11 m
+        {"lat": 0.3530, "lon": -78.5, "confianza": "alta"},  # ~334 m
+        {"lat": None, "lon": None, "confianza": "alta"},
+    ]
+    near = sngr.nearest_candidates([ev, far], cands)
+    assert near["1"][0] is cands[0] and near["1"][1] == pytest.approx(11.1, abs=0.5)
+    near_b = sngr.nearest_candidates([ev], cands, variant_b_only=True)
+    assert near_b["1"][0] is cands[1] and near_b["1"][1] == pytest.approx(334, abs=2)
+    assert sngr.nearest_candidates([ev], [])["1"] == (None, None)
+    assert sngr.candidates_near_events(cands, [ev, far], 200) == 1
+    assert sngr.candidates_near_events(cands, [ev, far], 500) == 2

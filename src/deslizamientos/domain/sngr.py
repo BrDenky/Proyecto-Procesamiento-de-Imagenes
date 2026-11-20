@@ -498,3 +498,48 @@ def compare_with_baseline(
                 )
             )
     return rows
+
+
+# --- Comparación espacial con el inventario de candidatos --------------------------------------
+
+
+def nearest_candidates(
+    events: Sequence[SngrRecord],
+    candidates: Sequence[dict[str, object]],
+    variant_b_only: bool = False,
+) -> dict[str, tuple[dict[str, object] | None, float | None]]:
+    """Para cada evento, el polígono candidato con el centroide más cercano y su distancia (m).
+
+    ``candidates`` son filas de ``features_to_rows`` (``lat``, ``lon``, ``confianza``). Con
+    ``variant_b_only`` se ignoran los polígonos que solo marca la variante A. La distancia es al
+    centroide, no al borde: en polígonos grandes sobreestima la separación.
+    """
+    pool = [
+        c
+        for c in candidates
+        if c.get("lat") is not None
+        and (not variant_b_only or c.get("confianza") not in ("solo variante A", ""))
+    ]
+    out = {}
+    for e in events:
+        best, best_d = None, None
+        for c in pool:
+            d = haversine_m(e.lat, e.lon, float(c["lat"]), float(c["lon"]))
+            if best_d is None or d < best_d:
+                best, best_d = c, d
+        out[e.id] = (best, best_d)
+    return out
+
+
+def candidates_near_events(
+    candidates: Sequence[dict[str, object]], events: Sequence[SngrRecord], radius_m: float
+) -> int:
+    """Cuántos polígonos tienen su centroide a ≤ ``radius_m`` de algún evento SNGR."""
+    return sum(
+        1
+        for c in candidates
+        if c.get("lat") is not None
+        and any(
+            haversine_m(float(c["lat"]), float(c["lon"]), e.lat, e.lon) <= radius_m for e in events
+        )
+    )

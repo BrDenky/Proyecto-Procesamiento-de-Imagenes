@@ -23,7 +23,7 @@ from deslizamientos.gee.session import GeeAuthError
 from . import services
 from .context import AppContext
 from .sidebar import render_settings_form
-from .views import coverage, events, inventory, methodology, pairs, sar, validation
+from .views import comparison, coverage, events, inventory, methodology, pairs, sar, validation
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
 
@@ -128,9 +128,10 @@ def main() -> None:
         "Eventos conocidos",
         "Radar Sentinel-1",
         "Metodología",
+        "Modelo vs SNGR",
     ]
     tabs = st.tabs(tab_names)
-    views = (coverage, pairs, inventory, validation, events, sar, methodology)
+    views = (coverage, pairs, inventory, validation, events, sar, methodology, comparison)
     for tab, view in zip(tabs, views, strict=True):
         with tab:
             try:
