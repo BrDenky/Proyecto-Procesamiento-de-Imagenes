@@ -1,0 +1,9 @@
+.venv/
+__pycache__/
+*.egg-info/
+.pytest_cache/
+.ruff_cache/
+# resultados/ se versiona: son las tablas que respaldan las cifras del informe.
+.ipynb_checkpoints/
+.streamlit/secrets.toml
+*.tmp

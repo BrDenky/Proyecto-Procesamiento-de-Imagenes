@@ -1,0 +1,49 @@
+[build-system]
+requires = ["setuptools>=68", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "deslizamientos"
+version = "0.3.0"
+description = "Detección de candidatos a deslizamientos de tierra en Cotacachi (Ecuador) con Sentinel-2, Sentinel-1 y DEM sobre Google Earth Engine."
+readme = "README.md"
+requires-python = ">=3.11"
+dependencies = [
+    "earthengine-api>=1.0",
+    "folium>=0.17",
+    "pandas>=2.0",
+    "plotly>=5.20",
+    "streamlit>=1.40",
+    "streamlit-folium>=0.22",
+]
+
+[project.optional-dependencies]
+# Necesario solo para leer el shapefile local del AOI (si no, se usa FAO GAUL).
+shapefile = ["geopandas>=0.14"]
+dev = ["pytest>=8", "ruff>=0.6"]
+# Para abrir/ejecutar deteccion_deslizamientos_cotacachi_v3.ipynb con el entorno del proyecto.
+notebook = ["ipykernel>=6", "nbclient>=0.10"]
+
+[project.scripts]
+deslizamientos = "deslizamientos.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["src"]
+markers = [
+    "gee: pruebas de integración que requieren Google Earth Engine autenticado (EE_PROJECT).",
+]
+
+[tool.ruff]
+line-length = 100
+target-version = "py311"
+src = ["src", "tests"]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP", "SIM", "RUF"]
+# E501: el formateador controla el largo del código; los textos largos de la UI se toleran.
+# RUF001-3: se usan tildes y símbolos (→, °) en textos en español.
+ignore = ["E501", "RUF001", "RUF002", "RUF003"]

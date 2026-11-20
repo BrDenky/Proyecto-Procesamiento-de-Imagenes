@@ -1,0 +1,73 @@
+{
+  "generado_utc": "2026-11-20T06:12:26+00:00",
+  "version_deslizamientos": "0.3.0",
+  "version_earthengine_api": "1.7.53",
+  "python": "3.13.14",
+  "conjuntos_de_datos": {
+    "sentinel2_sr": "COPERNICUS/S2_SR_HARMONIZED",
+    "sentinel2_nubes": "COPERNICUS/S2_CLOUD_PROBABILITY",
+    "sentinel1": "COPERNICUS/S1_GRD",
+    "dem": "COPERNICUS/DEM/GLO30_2024_1",
+    "cobertura": "ESA/WorldCover/v200",
+    "quemas": "MODIS/061/MCD64A1",
+    "perdida_bosque": "UMD/hansen/global_forest_change_2025_v1_13",
+    "limite_respaldo": "FAO/GAUL/2025/level2"
+  },
+  "parametros": {
+    "gee": {
+      "project": "galapagossafe"
+    },
+    "aoi": {
+      "shapefile": "data/aoi/Cotacachi.shp",
+      "gaul_name": "Cotacachi",
+      "gaul_province": "Imbabura"
+    },
+    "periodo": {
+      "year_start": 2018,
+      "year_end": 2025
+    },
+    "sentinel2": {
+      "scene_cloud_max": 70,
+      "cloud_prob_thresh": 40,
+      "mask_shadows": true
+    },
+    "calidad": {
+      "min_obs": 3,
+      "min_scenes": 10,
+      "reliable_coverage": 0.8,
+      "caution_coverage": 0.5
+    },
+    "deteccion": {
+      "ndvi_drop": -0.25,
+      "slope_min_deg": 15,
+      "ndvi_pre_min": 0.4,
+      "bsi_increase_min": 0.05,
+      "max_recovery": 0.5,
+      "min_patch_pixels": 5,
+      "exclude_water": true,
+      "exclude_builtup": true,
+      "exclude_cropland": false,
+      "exclude_burned": false,
+      "stats_scale": 30
+    },
+    "sentinel1": {
+      "orbit_pass": "DESCENDING",
+      "change_db": 3.0,
+      "speckle_radius_m": 50
+    },
+    "eventos": {
+      "pre_days": 180,
+      "post_days": 180,
+      "gap_days": 5,
+      "radius_km": 3.0
+    },
+    "sngr": {
+      "extract": "data/sngr/sngr_cotacachi_2010_2023.csv",
+      "canton": "Cotacachi",
+      "buffer_m": 200,
+      "fire_buffer_m": 500
+    }
+  },
+  "par": "2019→2020",
+  "eventos": 10
+}

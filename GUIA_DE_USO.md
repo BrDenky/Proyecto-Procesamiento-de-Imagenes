@@ -1,0 +1,170 @@
+# Guía de uso — Detección de deslizamientos en Cotacachi
+
+Guía en lenguaje sencillo: qué hace la aplicación, qué hay de nuevo en este avance y cómo
+usarla paso a paso.
+
+---
+
+## 1. ¿Qué hace la aplicación, en una frase?
+
+Compara imágenes satelitales Sentinel-2 de un año con las del año siguiente y señala los
+lugares del cantón donde **una ladera con vegetación quedó, de golpe, como tierra o roca**.
+Esos lugares son **candidatos** a deslizamiento. Ahora, además, permite **medir qué tan bien
+acierta** al compararlos con lo que una persona ve en imágenes de alta resolución.
+
+> Un candidato **no** es un deslizamiento confirmado: una quema, una tala o un cultivo nuevo
+> también quitan la vegetación. Por eso existe la pestaña de **Validación**.
+
+---
+
+## 2. ¿Qué se implementó en este avance (v0.3)?
+
+Todo sale de la **propuesta del proyecto** de la revisión de literatura (sección 6 del PDF y
+diapositivas 13–15). Antes la app *encontraba* candidatos; ahora además los **evalúa**.
+
+| Lo que pedía la revisión | Qué hay ahora en la app |
+|---|---|
+| "Comparar dos variantes: cambio espectral solo vs. cambio con filtros contextuales" | **Variante A** (solo la caída de vegetación) y **variante B** (A + pendiente, vegetación previa y tipo de cobertura). Se ven lado a lado. |
+| "Validar con una referencia independiente" | Pestaña **Validación (A vs B)**: una muestra de puntos que ustedes etiquetan mirando imágenes, sin ver qué dijo el modelo. |
+| "Precisión, exhaustividad, F1, IoU, MCC y matriz de confusión" | Se calculan solas al etiquetar, para A y para B. |
+| "Calibrar con muestras distintas a las de prueba" | Los puntos se reparten por zonas: unos sirven para **ajustar** umbrales y otros para **evaluar**. |
+| "Muestras negativas: cultivos, tala, cauces…" | Al etiquetar se anota la **causa** del cambio; la app muestra qué confunde más al método. |
+| "Auditoría de disponibilidad de imágenes" | En **Cobertura de datos**: lista de cada escena (fecha, identificador, nubosidad, área limpia). |
+| "Factor de escala 0,0001 y máscara de nubes y sombras" | Aplicado a todas las imágenes. |
+| Índices NDVI, NDMI, MSAVI, BSI | Calculados; la calibración permite comparar NDVI, MSAVI y NDMI con datos locales. |
+| Confusión con quemas y tala | Cada candidato indica si hubo **quema** (MODIS) o **pérdida de bosque** (Hansen) en el periodo; las quemas se pueden excluir. |
+| Registrar ids, fechas y parámetros | Cada muestra y auditoría se guarda con un archivo `.json` de trazabilidad. |
+
+**Resultados ya medidos con datos reales:**
+
+- **Imágenes:** cada año entre 210 y 270 escenas tocan el cantón, pero solo ~1 de cada 4 pasa el
+  filtro de nubes y cada una deja limpia apenas la mitad del área. Por eso se combinan todas las
+  del año.
+- **A vs B en toda la serie 2019–2025:** los filtros de contexto eliminan entre el **54 % y el
+  73 %** del área que marca la variante A (por ejemplo 2019→2020: 3,14 → 1,44 km²).
+- **Qué elimina B:** los puntos que solo marca A están en terreno casi plano (~7°), a baja
+  altura (~500 m) y muchos sobre **ríos o agua**. Los que marcan ambas están en laderas
+  empinadas (~32°), que es donde se esperan deslizamientos.
+- **Quemas:** el 12 % del área candidata de 2019→2020 coincide con quemas registradas por
+  MODIS; el candidato más grande (36 ha, páramo a 3 200 m) tiene el 43 % quemado. Es probable
+  que sea una quema y no un deslizamiento: la validación lo dirá.
+
+¿Lo que eliminan los filtros eran falsas alarmas o deslizamientos reales que se perdieron?
+**Eso es justo lo que responde la validación** cuando se etiquete la muestra.
+
+---
+
+## 3. Cómo abrir la aplicación
+
+**Opción fácil:** doble clic en **`iniciar_app.bat`** (en la carpeta del proyecto). Se abre el
+navegador en `http://localhost:8501`. La primera carga tarda 1–2 minutos.
+
+**Desde una terminal:**
+
+```
+.venv\Scripts\streamlit run app.py
+```
+
+Si dice que no puede conectar con Earth Engine: en una terminal ejecute
+`.venv\Scripts\earthengine authenticate --force` e inicie sesión con la cuenta que tiene el
+proyecto **galapagossafe**.
+
+---
+
+## 4. Recorrido por las pestañas
+
+**Barra lateral (izquierda):** parámetros. Cambie lo que quiera y pulse **Aplicar**. Abajo se
+elige el **par de años** que se revisa (por ejemplo 2019→2020).
+
+1. **Cobertura de datos** — ¿hay imágenes suficientes? Cada año sale *confiable*,
+   *precaución* o *excluido* (2018 queda excluido: casi no hay imágenes limpias). En
+   *Auditoría de escenas* se ve la lista completa de imágenes de un año.
+2. **Detección por pares** — cuánta área marca la variante A y cuánta la B, y el mapa. Los
+   candidatos son pequeños: **acerque el mapa** para verlos. Clic en un punto = gráfico de su
+   vegetación (NDVI) a lo largo de los años.
+3. **Inventario y exportación** — lista de polígonos candidatos con su tamaño, pendiente,
+   altura, confianza y si hubo quema o tala. Se descarga en GeoJSON (QGIS) o CSV.
+4. **Validación (A vs B)** — ver la sección 5.
+5. **Eventos conocidos** — si saben la fecha y el lugar de un deslizamiento real (prensa,
+   SNGR), la app compara antes y después de esa fecha.
+6. **Radar Sentinel-1** — el radar ve a través de las nubes; útil donde no hay imágenes ópticas.
+7. **Metodología** — explicación técnica y relación con la revisión de literatura.
+
+---
+
+## 5. Cómo hacer la validación (lo más importante de este avance)
+
+Ya está generada una muestra de **160 puntos** para el par **2019→2020** en
+`data/validacion/muestra_2019_2020.csv`. Falta **etiquetarla**.
+
+**Paso 1 · Generar muestra** — ya hecho. Solo se repite para otro par de años o para más puntos.
+
+**Paso 2 · Etiquetar** — para cada punto la app muestra la imagen satelital **antes** y
+**después** y una imagen de alta resolución. Hay que responder:
+
+- **Deslizamiento:** se ve una cicatriz en la ladera (tierra o roca expuesta, forma alargada
+  hacia abajo, material acumulado al pie).
+- **No es deslizamiento:** no hay cambio, o el cambio es otra cosa.
+- **Incierto:** no se puede decidir. Mejor *incierto* que adivinar.
+
+Y elegir la **causa** del cambio (quema, tala, cultivo, vía, río…). Pulsar **Guardar y
+siguiente**. Se guarda automáticamente; se puede parar y seguir otro día.
+
+> Los datos del modelo están **ocultos** a propósito: si se ve que el modelo dijo
+> "deslizamiento", uno tiende a darle la razón. La referencia debe ser independiente.
+
+**Para mayor certeza:** descargue el **KML** (paso 1), ábralo en **Google Earth Pro** y use el
+botón del reloj (*imágenes históricas*) para ver fotos de alta resolución de 2019 y 2020. Anote
+las etiquetas en el CSV (columnas `etiqueta` y `causa`) e impórtelo en el paso 2.
+
+**Paso 3 · Resultados** — aparece automáticamente:
+
+- tabla con **precisión**, **exhaustividad**, **F1** y **MCC** de A y de B;
+- **matriz de confusión** y qué causas confunden más al método;
+- **calibración**: qué umbral e índice (NDVI, MSAVI o NDMI) funcionan mejor en Cotacachi;
+- **IoU**, si se cargan polígonos de deslizamientos dibujados a mano.
+
+Cómo leer las métricas:
+
+| Métrica | Pregunta que responde |
+|---|---|
+| Precisión | De lo que el método marcó, ¿cuánto era deslizamiento de verdad? |
+| Exhaustividad | De los deslizamientos que existen, ¿cuántos encontró? |
+| F1 | Resumen de las dos anteriores (0 = malo, 1 = perfecto). |
+| MCC | Acierto general, de −1 a 1; no es un porcentaje. |
+| IoU | ¿Cuánto coinciden los bordes dibujados por el método y por la persona? |
+
+> Con menos de ~30 puntos etiquetados las cifras cambian mucho; lo recomendable es etiquetar
+> los 160. Las métricas finales se informan con la partición de **prueba**.
+
+---
+
+## 6. ¿Qué se puede decir hoy en una presentación?
+
+- Se tiene un **sistema funcionando** que audita las imágenes, detecta candidatos con dos
+  variantes y está listo para medir su desempeño, siguiendo el diseño de la revisión.
+- Resultados ya medidos: **los filtros de contexto eliminan entre el 54 % y el 73 % del área
+  marcada** en todos los pares, sobre todo cambios en terreno plano y en ríos; y parte de los
+  candidatos de páramo coincide con **quemas** registradas por MODIS.
+- Lo que **no** se puede decir todavía: "el método acierta X %". Esa cifra sale **después** de
+  etiquetar la muestra. La revisión pide exactamente esto: no fijar porcentajes antes de validar.
+
+---
+
+## 7. Línea de comandos (opcional)
+
+```
+.venv\Scripts\deslizamientos cobertura
+.venv\Scripts\deslizamientos auditoria --anio 2020
+.venv\Scripts\deslizamientos muestra --desde 2019 --hasta 2020
+.venv\Scripts\deslizamientos validar --muestra data/validacion/muestra_2019_2020.csv
+```
+
+## 8. Dónde quedan los archivos
+
+| Carpeta / archivo | Contenido |
+|---|---|
+| `data/validacion/` | Muestras de validación (CSV, KML) y su trazabilidad (JSON) |
+| `resultados/` | Tablas, inventarios y auditorías exportadas |
+| `config.toml` | Parámetros por defecto |
+| `deteccion_deslizamientos_cotacachi_v3.ipynb` | Notebook del avance con resultados reales |

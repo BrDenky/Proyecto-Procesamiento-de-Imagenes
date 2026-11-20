@@ -1,0 +1,7 @@
+[server]
+headless = true
+# Solo accesible desde este equipo: la app usa las credenciales de Earth Engine del usuario.
+address = "localhost"
+
+[browser]
+gatherUsageStats = false

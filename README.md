@@ -1,0 +1,227 @@
+# Deslizamientos Cotacachi — avance de aplicación
+
+Aplicación para **detectar, priorizar y validar candidatos a deslizamientos de tierra** en el
+cantón Cotacachi (Imbabura, Ecuador) con Sentinel-2, Sentinel-1 y el Copernicus DEM sobre Google
+Earth Engine. Implementa el diseño experimental propuesto en la revisión de literatura del
+proyecto (`Literature Review (1).pdf`, sección 6; `Presentation (1).pptx`, diapositivas 13–15).
+
+> **¿Primera vez?** Lea **[GUIA_DE_USO.md](GUIA_DE_USO.md)** (lenguaje sencillo) y abra la app
+> con doble clic en **`iniciar_app.bat`**.
+
+| Archivo | Qué es |
+|---|---|
+| `GUIA_DE_USO.md` | Guía sencilla: qué hace, qué hay de nuevo, cómo usar cada pestaña y cómo validar |
+| `deteccion_deslizamientos_cotacachi_v3.ipynb` | Avance actual (v3): auditoría, variantes A/B, factores de confusión, diseño de la validación |
+| `data/validacion/` | Muestra de validación 2019→2020 (CSV para etiquetar, KML para Google Earth Pro, JSON de trazabilidad) |
+| `resultados/` | Tablas, inventarios y auditorías generados |
+
+## Estado del avance v0.3 (11 de noviembre de 2026)
+
+**Pregunta del proyecto (revisión, sección 6.1):** ¿qué desempeño tienen los métodos de detección
+por cambio espectral al identificar y delimitar deslizamientos en Cotacachi bajo nubosidad y
+cambios de cobertura?
+
+Implementado en este avance:
+
+- **Auditoría de disponibilidad de imágenes** por año (ids, fechas, nubosidad, área limpia).
+- **Variante A** (cambio espectral) y **variante B** (A + pendiente, vegetación previa y
+  cobertura), con la misma unidad cartográfica, comparadas en toda la serie.
+- **Factor de escala 0,0001** de Sentinel-2 e índices **NDVI, NDMI, MSAVI y BSI**.
+- **Factores de confusión**: quemas (MODIS MCD64A1) y pérdida de bosque (Hansen GFC v1.13) en
+  cada candidato y punto de validación; exclusión opcional de quemas en B.
+- **Validación**: muestra estratificada (A∩B, solo A, ninguna), partición espacial calibración /
+  prueba, etiquetado ciego en la app o en Google Earth Pro, métricas P, R, F1, MCC, exactitud,
+  omisión, comisión e IoU con **estimadores ponderados por área** (Olofsson et al., 2014) e
+  **intervalos de confianza** bootstrap; calibración de umbral por índice.
+- **Trazabilidad**: JSON con parámetros, conjuntos de datos y versiones junto a cada producto.
+
+Resultados ya medidos: los filtros de B eliminan entre el **54 % y el 73 %** del área de A en
+todos los pares (2019→2020: 3,14 → 1,44 km²), sobre todo cambios en terreno plano y cuerpos de
+agua; el 12 % del área candidata de 2019→2020 coincide con quemas MODIS. Muestra de validación de **160 puntos** generada
+(60 / 40 / 60 por estrato; 84 de calibración y 76 de prueba), **pendiente de etiquetar**: hasta
+entonces los resultados son mapas de candidatos y evaluación de factibilidad, no un desempeño
+validado.
+
+Verificado con Earth Engine real y pruebas automatizadas (unitarias + integración).
+
+## Fuente de verdad: registro de eventos de la SNGR (v0.4)
+
+`Base_Eventos_2010_2023.csv` (Secretaría de Gestión de Riesgos) se filtra al cantón y se guarda
+en `data/sngr/sngr_cotacachi_2010_2023.csv` (509 registros; 93 movimientos en masa:
+deslizamiento, aluvión, hundimiento). Los de 2017 en adelante se cargan en
+`data/eventos_conocidos.csv` (80 eventos).
+
+```bash
+deslizamientos sngr-extraer --base ruta/Base_Eventos_2010_2023.csv
+```
+
+La base nacional (46 MB) no se guarda en el proyecto: solo hace falta para regenerar el extracto
+(por ejemplo, si llega una versión más reciente). Si solo se tiene el `.xlsx`, expórtelo a CSV
+UTF-8 antes de ejecutar el comando.
+
+```bash
+deslizamientos sngr --desde 2019 --hasta 2020
+```
+
+El segundo comando produce `resultados/sngr_vs_muestra_*.csv` (cruce 1:1: evento SNGR e
+incendio forestal más cercanos a cada punto de la muestra) y
+`resultados/sngr_eventos_detectados_*.csv` (si A y B marcan candidatos a ≤ 200 m de cada evento).
+En la app: pestaña **Validación → 4 · Referencia SNGR**. Resumen en
+`resultados/sngr_resumen_pares.csv`.
+
+**Línea base al azar** (`resultados/sngr_linea_base_*.csv`): la tasa de detección en los eventos
+se compara con la de círculos de control del mismo radio, al azar en el cantón (1000) y en un
+anillo de 1–3 km alrededor de cada evento (20 por evento, mismo entorno de laderas y vías), con
+el test exacto de Fisher unilateral. Opciones: `--n-azar`, `--n-anillo`, `--semilla`.
+
+La SNGR registra eventos con afectación (casi todos son deslizamientos de 20–100 m sobre vías):
+mide **exhaustividad sobre eventos registrados**, pero la ausencia de registro no prueba que no
+hubo deslizamiento, por lo que no reemplaza a la fotointerpretación para medir la precisión.
+
+### Avance anterior (v0.2, 4 de noviembre de 2026)
+
+- 2018 excluido por cobertura, 2021 en precaución; candidatos (B) de 1,0–2,6 km² por par frente a
+  2,8–11,2 km² de la v1; inventario 2019→2020 de ~950 polígonos.
+
+## Qué implementa (respecto a los próximos pasos del notebook)
+
+| Paso a futuro del notebook | Implementación |
+|---|---|
+| Correr la Fase 2.5 y anotar los años con baja cobertura | Pestaña **Cobertura de datos**: escenas, % del AOI con ≥1 y ≥N observaciones limpias, mediana de observaciones por píxel y clasificación automática *confiable / precaución / excluido*. Los años excluidos se saltan en la serie (p. ej. 2018) y se pueden forzar manualmente. |
+| Recorrer los pares en el mapa de validación | Pestaña **Detección por pares**: selector de par, capas RGB/ΔNDVI/pendiente/sombreado/sin evidencia, **año de primera detección** y **recurrencia**; clic en el mapa → **serie temporal de NDVI** de cada observación en ese punto. |
+| Ajustar `NDVI_DROP_THRESH` y `STEEP_SLOPE_DEG` | Barra lateral con todos los umbrales (se aplican con un botón para no recalcular a cada cambio). |
+| Usar fechas de eventos conocidos | Pestaña **Eventos conocidos**: carga CSV o ingreso manual; ventanas pre/post en un radio, con Sentinel-2 y Sentinel-1, y sugerencia del par anual que encierra al evento. |
+| Considerar Sentinel-1 donde hay huecos | Pestaña **Radar Sentinel-1**: ΔVH entre periodos de una misma órbita, resaltando los huecos ópticos del par seleccionado. |
+| Revisar persistencia caso por caso (nota de la Fase 3) | Verificación **automática** de persistencia con el año siguiente, integrada en el puntaje de confianza. |
+| Exportar resultados (Fase 5) | Pestaña **Inventario y exportación**: polígonos con atributos (área, confianza, ΔNDVI, ΔBSI, pendiente, elevación, centroide), descarga directa GeoJSON/CSV y exportación a Drive (SHP/GeoJSON/KML/CSV y GeoTIFF). |
+
+### Mejoras metodológicas
+
+- **Puntaje de confianza 1–3**: criterio base (ΔNDVI + pendiente + vegetación previa) +1 por
+  aumento de suelo desnudo (ΔBSI) +1 por persistencia (el NDVI no se recupera al año siguiente).
+- **Vegetación previa** (NDVI previo mínimo): evita falsos positivos en roca, páramo o suelo
+  ya desnudo.
+- **Máscara de coberturas** (ESA WorldCover 2021): excluye agua, nieve y zonas urbanas; los
+  cultivos son opcionales.
+- **Unidad mínima cartografiable** (píxeles conectados) contra ruido de píxeles aislados.
+- **Calidad basada en observaciones por píxel** y no solo en número de escenas.
+- Máscara de **sombras de nube y cirros** (SCL) además de s2cloudless.
+- Corrección: la fecha final de `filterDate` es exclusiva; el notebook usaba `AAAA-12-31` y
+  perdía el 31 de diciembre.
+
+## Estructura
+
+```
+config.toml                  parámetros por defecto
+app.py                       lanzador de Streamlit
+src/deslizamientos/
+  config.py                  configuración validada e inmutable
+  domain/                    lógica pura, sin Earth Engine (100 % testeable offline)
+    quality.py               clasificación de años y selección de pares
+    events.py                eventos conocidos, ventanas pre/post, CSV
+    results.py               niveles de confianza, conversión de resultados
+    geometry.py              utilidades GeoJSON
+    validation.py            métricas, ponderación por área, bootstrap, partición espacial
+    runlog.py                registro de ejecución (trazabilidad)
+  gee/                       construcción de objetos Earth Engine
+    sentinel2.py  sentinel1.py  terrain.py  landcover.py
+    detection.py             variantes A/B y puntaje de confianza
+    confounders.py           quemas (MODIS) y pérdida de bosque (Hansen)
+    audit.py                 auditoría de escenas Sentinel-2
+    validation.py            estratos, muestra estratificada, IoU, miniaturas
+    analysis.py              fachada que arma todo desde la configuración
+    stats.py  export.py      únicas funciones que hacen peticiones (getInfo / tareas)
+  app/                       interfaz Streamlit (servicios cacheados + vistas)
+  cli.py                     línea de comandos
+tests/                       pytest (unitarias + integración opcional con GEE)
+data/aoi/                    colocar aquí Cotacachi.shp (+ .shx .dbf .prj)
+data/eventos_conocidos.csv   plantilla de eventos
+data/validacion/             muestras de validación (CSV, KML, JSON)
+```
+
+## Instalación
+
+Requiere Python ≥ 3.11 y una cuenta de Earth Engine con un proyecto de Google Cloud.
+
+```bash
+python -m venv .venv
+```
+
+```bash
+.venv\Scripts\activate
+```
+
+```bash
+pip install -e ".[shapefile,dev,notebook]"
+```
+
+```bash
+earthengine authenticate
+```
+
+**AOI**: copie el shapefile del cantón (`Cotacachi.shp`, `.shx`, `.dbf`, `.prj`) a `data/aoi/`.
+Si no está, la app usa automáticamente el límite de FAO GAUL 2025 (menos preciso que el oficial del INEC).
+
+**Proyecto de Earth Engine**: se toma de `config.toml`, de la variable `EE_PROJECT` o de la
+barra lateral. La cuenta autenticada debe tener el rol *Service Usage Consumer* en el proyecto.
+
+## Uso
+
+```bash
+streamlit run app.py
+```
+
+Línea de comandos (corridas reproducibles):
+
+```bash
+deslizamientos cobertura
+```
+
+```bash
+deslizamientos pares --salida resultados/resumen_pares.csv
+```
+
+```bash
+deslizamientos exportar --desde 2020 --hasta 2021 --formato SHP
+```
+
+```bash
+deslizamientos auditoria --anio 2020
+```
+
+```bash
+deslizamientos muestra --desde 2019 --hasta 2020
+```
+
+```bash
+deslizamientos validar --muestra data/validacion/muestra_2019_2020.csv
+```
+
+Pruebas:
+
+```bash
+pytest
+```
+
+Las pruebas de integración con Earth Engine se ejecutan solo si `EE_PROJECT` está definido.
+
+## Eventos conocidos
+
+`data/eventos_conocidos.csv` (UTF-8):
+
+```
+nombre,fecha,lat,lon,radio_km,fuente
+Deslizamiento en vía X,2023-03-15,0.30120,-78.50210,2,https://enlace-al-reporte
+```
+
+Registre solo eventos con fuente verificable (SNGR/SGR, prensa, campo); el archivo se carga al
+abrir la pestaña y también se pueden agregar eventos desde la app y descargarlos.
+
+## Limitaciones
+
+Ver la pestaña **Metodología**. En resumen: resolución de 10 m (cicatrices < ~500 m² no se
+detectan), composites anuales que no fechan el evento, DEM de 30 m, confusión posible con
+tala/incendios/vías (en especial quemas en páramo sobre ~3 000 m), Sentinel-1 sin corrección
+del relieve y WorldCover fijo en 2021. En el mapa por pares los candidatos solo se ven al
+acercarse (escala ≤ 1 km); la vista general está en el inventario. Todo candidato requiere
+verificación con imagen de alta resolución, campo o inventarios oficiales.

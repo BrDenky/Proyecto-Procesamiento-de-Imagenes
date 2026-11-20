@@ -1,0 +1,150 @@
+"""Sentinel-2 L2A: colección con máscara de nubes por píxel, composites e índices.
+
+Mejoras respecto al notebook original:
+
+- La fecha final de ``filterDate`` es exclusiva: el notebook usaba ``AAAA-12-31`` y perdía el
+  último día del año. Aquí se usa ``(AAAA+1)-01-01``.
+- Además de s2cloudless se enmascaran, opcionalmente, sombras de nube, cirros y píxeles
+  saturados con la banda SCL. En terreno montañoso las sombras producen caídas falsas de BSI.
+- Cada composite incluye la banda ``n_obs`` (observaciones limpias por píxel), base del
+  diagnóstico de calidad: una mediana de 1 observación no es una mediana.
+- Composites robustos a colecciones vacías (no fallan, quedan enmascarados).
+- Se aplica el factor de escala de reflectancia (0,0001) antes de calcular índices, como
+  indica la revisión de literatura (sección 6.3). NDVI, NDMI y BSI no cambian (son cocientes),
+  pero MSAVI sí depende de la escala.
+- Índices: NDVI (vegetación), NDMI (humedad de la vegetación), MSAVI (vegetación con menor
+  influencia del suelo) y BSI (suelo desnudo), los usados en la literatura revisada.
+"""
+
+from __future__ import annotations
+
+import ee
+
+from deslizamientos.config import Sentinel2Config
+
+S2_SR = "COPERNICUS/S2_SR_HARMONIZED"
+S2_CLOUD_PROB = "COPERNICUS/S2_CLOUD_PROBABILITY"
+
+BANDS = ("B2", "B3", "B4", "B8", "B11")  # azul, verde, rojo, NIR, SWIR1
+REFLECTANCE_SCALE = 0.0001  # valores digitales -> reflectancia de superficie (0–1)
+INDICES = ("NDVI", "NDMI", "MSAVI", "BSI")
+
+# Clases SCL descartadas: 0 sin dato, 1 saturado/defectuoso, 3 sombra de nube,
+# 8 nube prob. media, 9 nube prob. alta, 10 cirros.
+SCL_MASKED_CLASSES = (0, 1, 3, 8, 9, 10)
+
+
+def _join_cloud_probability(aoi: ee.Geometry, start: str, end: str, cfg: Sentinel2Config):
+    sr = (
+        ee.ImageCollection(S2_SR)
+        .filterBounds(aoi)
+        .filterDate(start, end)
+        .filter(ee.Filter.lt("CLOUDY_PIXEL_PERCENTAGE", cfg.scene_cloud_max))
+    )
+    prob = ee.ImageCollection(S2_CLOUD_PROB).filterBounds(aoi).filterDate(start, end)
+    return ee.ImageCollection(
+        ee.Join.saveFirst("s2cloudless").apply(
+            primary=sr,
+            secondary=prob,
+            condition=ee.Filter.equals(leftField="system:index", rightField="system:index"),
+        )
+    )
+
+
+def cloud_masked_collection(
+    aoi: ee.Geometry, start: str, end: str, cfg: Sentinel2Config
+) -> ee.ImageCollection:
+    """Imágenes S2 SR con nubes (y opcionalmente sombras) enmascaradas píxel a píxel.
+
+    ``end`` es exclusivo (convención de Earth Engine).
+    """
+    cloud_thresh = cfg.cloud_prob_thresh
+    mask_shadows = cfg.mask_shadows
+
+    def mask_image(img: ee.Image) -> ee.Image:
+        img = ee.Image(img)
+        probability = ee.Image(img.get("s2cloudless")).select("probability")
+        clear = probability.lt(cloud_thresh)
+        if mask_shadows:
+            scl_ok = img.select("SCL").remap(
+                list(SCL_MASKED_CLASSES), [0] * len(SCL_MASKED_CLASSES), 1
+            )
+            clear = clear.And(scl_ok)
+        # toFloat(): tipo homogéneo con la imagen de respaldo de ``_empty_fallback``.
+        masked = img.select(list(BANDS)).multiply(REFLECTANCE_SCALE).toFloat().updateMask(clear)
+        return ee.Image(masked.copyProperties(img, ["system:time_start", "system:index"]))
+
+    return _join_cloud_probability(aoi, start, end, cfg).map(mask_image)
+
+
+def with_indices(img: ee.Image) -> ee.Image:
+    """Agrega NDVI, NDMI, MSAVI y BSI a una imagen de reflectancia (0–1) con ``BANDS``."""
+    ndvi = img.normalizedDifference(["B8", "B4"]).rename("NDVI")
+    ndmi = img.normalizedDifference(["B8", "B11"]).rename("NDMI")
+    msavi = img.expression(
+        "(2 * NIR + 1 - sqrt((2 * NIR + 1) ** 2 - 8 * (NIR - RED))) / 2",
+        {"NIR": img.select("B8"), "RED": img.select("B4")},
+    ).rename("MSAVI")
+    bsi = img.expression(
+        "((SWIR + RED) - (NIR + BLUE)) / ((SWIR + RED) + (NIR + BLUE))",
+        {
+            "SWIR": img.select("B11"),
+            "RED": img.select("B4"),
+            "NIR": img.select("B8"),
+            "BLUE": img.select("B2"),
+        },
+    ).rename("BSI")
+    return img.addBands([ndvi, ndmi, msavi, bsi])
+
+
+def _empty_fallback() -> ee.Image:
+    """Imagen totalmente enmascarada con las bandas esperadas (para colecciones vacías)."""
+    return ee.Image.constant([0] * len(BANDS)).rename(list(BANDS)).toFloat().updateMask(ee.Image(0))
+
+
+def composite(aoi: ee.Geometry, start: str, end: str, cfg: Sentinel2Config) -> ee.Image:
+    """Composite mediana con bandas espectrales, NDVI, BSI y ``n_obs``.
+
+    Propiedad ``n_scenes``: escenas que entraron en el composite.
+    """
+    col = cloud_masked_collection(aoi, start, end, cfg)
+    safe = col.merge(ee.ImageCollection([_empty_fallback()]))
+    median = safe.median()
+    n_obs = safe.select("B4").count().unmask(0).rename("n_obs")  # el respaldo no suma (enmascarado)
+    return (
+        with_indices(median)
+        .addBands(n_obs)
+        .clip(aoi)
+        .set({"n_scenes": col.size(), "start": start, "end": end})
+    )
+
+
+def annual_composite(aoi: ee.Geometry, year: int, cfg: Sentinel2Config) -> ee.Image:
+    """Composite del año calendario completo.
+
+    Cotacachi va de los Andes al Chocó (Intag), por lo que no existe una única "temporada
+    seca" común a todo el cantón: se usa el año completo.
+    """
+    return composite(aoi, f"{year}-01-01", f"{year + 1}-01-01", cfg).set("year", year)
+
+
+def ndvi_observations(
+    point: ee.Geometry, start: str, end: str, cfg: Sentinel2Config, buffer_m: float = 15
+) -> ee.FeatureCollection:
+    """Serie de NDVI de cada observación limpia en un punto (para validar fechas de cambio)."""
+    region = point.buffer(buffer_m)
+
+    def to_feature(img: ee.Image) -> ee.Feature:
+        img = ee.Image(img)
+        value = (
+            img.normalizedDifference(["B8", "B4"])
+            .reduceRegion(ee.Reducer.mean(), region, 10)
+            .get("nd")
+        )
+        return ee.Feature(None, {"date": img.date().format("YYYY-MM-dd"), "ndvi": value})
+
+    return (
+        cloud_masked_collection(region, start, end, cfg)
+        .map(to_feature)
+        .filter(ee.Filter.notNull(["ndvi"]))
+    )

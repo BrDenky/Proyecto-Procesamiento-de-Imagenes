@@ -1,0 +1,9 @@
+Año,Escenas que tocan el AOI,Aceptadas (nubes < 70 %),Mediana de área limpia por escena (%),% AOI con ≥3 obs.,Calidad
+2018,12,4,52.0,3.4,excluido
+2019,221,65,47.7,89.6,confiable
+2020,212,58,37.6,95.6,confiable
+2021,216,55,37.8,78.2,precaución
+2022,211,40,43.7,82.7,confiable
+2023,221,54,54.4,94.0,confiable
+2024,221,56,59.8,93.3,confiable
+2025,270,60,47.9,99.4,confiable

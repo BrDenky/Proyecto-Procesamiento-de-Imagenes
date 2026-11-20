@@ -1,0 +1,11 @@
+sngr_id,fecha,tipo,parroquia,sector,lat,lon,metros_via,evidencia_%,evaluable,detectado_A,detectado_B,area_A_m2,area_B_m2,dNDVI_min
+37559,2019-03-26,DESLIZAMIENTO,Plaza Gutierrez (Calvario),"La Delicia, vía Cuicocha - Apuela",0.3607,-78.4505,50.0,100,True,False,False,0,0,-0.112
+37567,2019-04-05,DESLIZAMIENTO,Plaza Gutierrez (Calvario),"Plaza Gutiérrez vía, Apuela - Plaza Gutiérrez",0.3668,-78.4531,20.0,100,True,False,False,0,0,-0.042
+37568,2019-04-05,DESLIZAMIENTO,Garcia Moreno (Llurimagua),"Chontal, vía Chontal Bajo – La Magdalena",0.2371,-78.7512,35.0,34.8,False,False,False,0,0,-0.115
+37595,2019-12-08,DESLIZAMIENTO,Plaza Gutierrez (Calvario),"La Delicia, vía Azabí – Palo Seco",0.3255,-78.4669,50.0,49.9,False,False,False,0,0,-0.298
+37600,2019-12-12,DESLIZAMIENTO,Apuela,Varios sectores,0.353889,-78.504831,100.0,100,True,False,False,0,0,-0.187
+37604,2019-12-13,DESLIZAMIENTO,Peñaherrera,"El Cristal, vía Peñaherrera- Cuellaje",0.372873,-78.537178,50.0,100,True,False,False,0,0,-0.21
+42868,2020-02-15,DESLIZAMIENTO,6 De Julio De Cuellaje (Cab. En Cuellaje),"La Magdalena, vía Cuellaje - La Magdalena",0.404479,-78.529462,45.0,100,True,True,True,4875,4774,-0.601
+42870,2020-02-25,DESLIZAMIENTO,Apuela,"La Paz, vía Apuela - Cuellaje",0.392247,-78.521681,20.0,100,True,False,False,0,0,-0.23
+42878,2020-04-19,DESLIZAMIENTO,Peñaherrera,"Nangulvi Bajo, vía Nagulvi - García Moreno.",0.3298,-78.5437,30.0,100,True,True,False,82,0,-0.341
+42897,2020-11-17,DESLIZAMIENTO,Plaza Gutierrez (Calvario),"Tabla Chupa, Cuicocha-Apuela",0.3383,-78.4281,45.0,100,True,False,False,0,0,-0.196

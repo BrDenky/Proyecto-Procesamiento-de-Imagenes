@@ -1,0 +1,7 @@
+Par,Calidad,Variante A (km²),Variante B (km²),Filtrado por contexto (%),Confianza baja (km²),Confianza media (km²),Confianza alta (km²),Sin evidencia (km²),Persistencia verificada
+2019→2020,confiable,3.14,1.437,54.2,0.001,0.681,0.755,218.32,sí
+2020→2021,precaución,4.039,1.635,59.5,0.069,0.974,0.593,409.54,sí
+2021→2022,precaución,5.88,2.556,56.5,0.022,2.003,0.531,510.11,sí
+2022→2023,confiable,6.405,2.198,65.7,0.0,1.673,0.525,345.94,sí
+2023→2024,confiable,3.819,1.016,73.4,0.0,0.686,0.331,178.2,sí
+2024→2025,confiable,3.78,1.601,57.6,0.004,1.597,0.0,128.53,no

@@ -1,0 +1,60 @@
+# Configuración por defecto del análisis de deslizamientos en Cotacachi.
+# Todos los valores se pueden ajustar luego desde la barra lateral de la app.
+# Variables de entorno con prioridad: EE_PROJECT (proyecto GEE), DESLIZ_CONFIG (ruta a este archivo).
+
+[gee]
+project = "galapagossafe"
+
+[aoi]
+# Shapefile del cantón (EPSG:32617 en el original). Si no existe o no está instalado
+# geopandas, se usa el límite de FAO GAUL nivel 2 como respaldo.
+shapefile = "data/aoi/Cotacachi.shp"
+gaul_name = "Cotacachi"
+gaul_province = "Imbabura"
+
+[periodo]
+year_start = 2018
+year_end = 2025
+
+[sentinel2]
+scene_cloud_max = 70        # % de nubes de escena (preselección laxa)
+cloud_prob_thresh = 40      # probabilidad s2cloudless por píxel
+mask_shadows = true         # enmascarar además sombras de nube / cirros con la banda SCL
+
+[calidad]
+min_obs = 3                 # observaciones limpias mínimas por píxel para confiar en la mediana
+min_scenes = 10             # escenas mínimas para considerar un año "confiable"
+reliable_coverage = 0.80    # fracción del AOI con >= min_obs para "confiable"
+caution_coverage = 0.50     # por debajo de esto el año se excluye
+
+[deteccion]
+ndvi_drop = -0.25           # ΔNDVI máximo (caída abrupta)
+slope_min_deg = 15          # pendiente mínima
+ndvi_pre_min = 0.40         # el píxel debía estar vegetado antes del evento
+bsi_increase_min = 0.05     # aumento mínimo del índice de suelo desnudo
+max_recovery = 0.50         # recuperación máxima del NDVI al año siguiente para considerarlo persistente
+min_patch_pixels = 5        # unidad mínima cartografiable (píxeles de 10 m conectados)
+exclude_water = true
+exclude_builtup = true
+exclude_cropland = false    # activar si los falsos positivos por cosechas son frecuentes
+exclude_burned = false      # variante B: excluir áreas quemadas según MODIS MCD64A1 (500 m)
+stats_scale = 30            # escala (m) para estadísticas de área
+
+[sentinel1]
+orbit_pass = "DESCENDING"
+change_db = 3.0             # |ΔVH| mínimo en dB
+speckle_radius_m = 50
+
+[eventos]
+pre_days = 180
+post_days = 180
+gap_days = 5
+radius_km = 3.0
+
+[sngr]
+# Registro de eventos de la Secretaría de Gestión de Riesgos (Base_Eventos_2010_2023), filtrado
+# al cantón con `deslizamientos sngr-extraer`. Es la fuente de verdad de los deslizamientos.
+extract = "data/sngr/sngr_cotacachi_2010_2023.csv"
+canton = "Cotacachi"
+buffer_m = 200              # radio de tolerancia alrededor del punto reportado (m)
+fire_buffer_m = 500         # radio para incendios forestales (factor de confusión)
