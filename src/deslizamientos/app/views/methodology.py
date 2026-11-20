@@ -23,7 +23,7 @@ La app implementa el diseño mínimo propuesto (sección 6):
 | Propuesta de la revisión | Implementación |
 |---|---|
 | Auditoría de disponibilidad de imágenes | Cobertura por año + auditoría de escenas (ids, fechas, nubosidad) |
-| Factor de escala 0,0001 y máscara de nubes y sombras | Reflectancia 0–1, s2cloudless + SCL |
+| Factor de escala 0,0001 y máscara de nubes y sombras | Reflectancia 0–1, Cloud Score+ (o s2cloudless + SCL) |
 | Variante A: cambio espectral | ΔNDVI < {d.ndvi_drop} con datos válidos |
 | Variante B: A + filtros topográficos y de cobertura | + pendiente, vegetación previa, WorldCover{", quemas MODIS" if d.exclude_burned else ""} |
 | Referencia independiente y muestras negativas | Muestra estratificada etiquetada por fotointerpretación, con causa del cambio |
@@ -35,7 +35,7 @@ La app implementa el diseño mínimo propuesto (sección 6):
 
 1. **AOI** — cantón Cotacachi (shapefile local o FAO GAUL). Actual: *{ctx.aoi.description}*.
 2. **Sentinel-2 L2A** (`COPERNICUS/S2_SR_HARMONIZED`) escalado a reflectancia (× 0,0001) con máscara
-   de nubes por píxel (s2cloudless, umbral {ctx.settings.sentinel2.cloud_prob_thresh:.0f} %) y sombras/cirros (SCL).
+   de nubes por píxel ({_cloud_text(ctx.settings.sentinel2)}).
 3. **Composite anual** (mediana del año calendario completo) con NDVI, NDMI, MSAVI, BSI y número de
    observaciones limpias por píxel (`n_obs`).
 4. **Diagnóstico de calidad** — fracción del AOI con ≥ {q.min_obs} observaciones limpias; cada año
@@ -78,3 +78,11 @@ La app implementa el diseño mínimo propuesto (sección 6):
 - WorldCover es de 2021: coberturas posteriores pueden estar mal clasificadas.
 """
     )
+
+
+def _cloud_text(s2) -> str:
+    if s2.cloud_mask == "cloudscore_plus":
+        text = f"Cloud Score+, cs_cdf ≥ {s2.cs_threshold:.2f}"
+    else:
+        text = f"s2cloudless, probabilidad < {s2.cloud_prob_thresh:.0f} %"
+    return text + (" + sombras/cirros SCL" if s2.mask_shadows else "")

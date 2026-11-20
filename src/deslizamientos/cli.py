@@ -135,6 +135,18 @@ def cmd_muestra(args: argparse.Namespace) -> int:
     )
     from deslizamientos.gee import validation as gv
 
+    stem = Path(args.carpeta) / f"muestra_{args.desde}_{args.hasta}"
+    existing = stem.with_suffix(".csv")
+    if existing.exists() and not args.sobrescribir:
+        from deslizamientos.domain.validation import labeling_progress, samples_from_csv
+
+        progress = labeling_progress(samples_from_csv(existing.read_text(encoding="utf-8-sig")))
+        print(
+            f"Ya existe {existing} ({progress}). No se sobrescribe: use --sobrescribir "
+            "o --carpeta para guardarla en otro lugar."
+        )
+        return 1
+
     settings, analysis = _bootstrap(args)
     _, qualities = _coverage(analysis, settings)
     pair = custom_pair(args.desde, args.hasta, qualities, list(qualities))
@@ -160,7 +172,6 @@ def cmd_muestra(args: argparse.Namespace) -> int:
         block_km=args.bloque_km,
         test_fraction=args.fraccion_prueba,
     )
-    stem = Path(args.carpeta) / f"muestra_{pair.year_from}_{pair.year_to}"
     stem.parent.mkdir(parents=True, exist_ok=True)
     stem.with_suffix(".csv").write_text(samples_to_csv(samples), encoding="utf-8")
     stem.with_suffix(".kml").write_text(
@@ -191,6 +202,15 @@ def cmd_validar(args: argparse.Namespace) -> int:
     )
     areas = design.stratum_area_km2 if design else None
     split = None if args.particion == "todas" else args.particion
+
+    from deslizamientos.domain.runlog import read_method_differences
+
+    diffs = read_method_differences(json_path, load_settings(args.config))
+    if diffs:
+        print(f"⚠ El método cambió desde que se sorteó la muestra ({len(diffs)} parámetros):")
+        for d in diffs:
+            print(f"   {d}")
+        print("  Las métricas de A y B solo son válidas con el método original.")
     print(f"Partición: {args.particion} · ponderado por área: {'sí' if areas else 'no'}")
     print(f"{'Variante':<10}{'n':>5}{'Precisión':>11}{'Exhaust.':>10}{'F1':>8}{'MCC':>8}")
     for name, predictor in (("A", predict_a), ("B", predict_b)):
@@ -360,6 +380,7 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--bloque-km", type=float, default=5.0)
     p.add_argument("--fraccion-prueba", type=float, default=0.5)
     p.add_argument("--carpeta", default="data/validacion")
+    p.add_argument("--sobrescribir", action="store_true", help="Reemplazar una muestra existente.")
     p.set_defaults(func=cmd_muestra)
 
     p = sub.add_parser("validar", help="Métricas de A y B a partir de una muestra etiquetada.")

@@ -109,6 +109,16 @@ def render_settings_form(defaults: Settings) -> Settings:
             scene_cloud = st.slider(
                 "% máximo de nubes por escena", 10, 100, int(s2.scene_cloud_max)
             )
+            cloud_mask = st.radio(
+                "Máscara de nubes",
+                ["cloudscore_plus", "s2cloudless"],
+                index=0 if s2.cloud_mask == "cloudscore_plus" else 1,
+                format_func=lambda v: "Cloud Score+" if v == "cloudscore_plus" else "s2cloudless",
+                horizontal=True,
+            )
+            cs_threshold = st.slider(
+                "Umbral Cloud Score+ (cs_cdf ≥)", 0.30, 0.90, float(s2.cs_threshold), 0.05
+            )
             cloud_prob = st.slider(
                 "Umbral de probabilidad de nube (s2cloudless)", 10, 90, int(s2.cloud_prob_thresh)
             )
@@ -132,7 +142,13 @@ def render_settings_form(defaults: Settings) -> Settings:
                 gee=GeeConfig(project=project.strip()),
                 aoi=current.aoi,
                 periodo=PeriodConfig(year_start, year_end),
-                sentinel2=Sentinel2Config(scene_cloud, cloud_prob, mask_shadows),
+                sentinel2=Sentinel2Config(
+                    scene_cloud_max=scene_cloud,
+                    cloud_prob_thresh=cloud_prob,
+                    mask_shadows=mask_shadows,
+                    cloud_mask=cloud_mask,
+                    cs_threshold=cs_threshold,
+                ),
                 calidad=QualityConfig(int(min_obs), int(min_scenes), reliable, caution),
                 deteccion=DetectionConfig(
                     ndvi_drop=ndvi_drop,

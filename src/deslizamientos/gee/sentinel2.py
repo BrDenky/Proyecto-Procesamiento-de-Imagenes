@@ -4,8 +4,13 @@ Mejoras respecto al notebook original:
 
 - La fecha final de ``filterDate`` es exclusiva: el notebook usaba ``AAAA-12-31`` y perdía el
   último día del año. Aquí se usa ``(AAAA+1)-01-01``.
-- Además de s2cloudless se enmascaran, opcionalmente, sombras de nube, cirros y píxeles
-  saturados con la banda SCL. En terreno montañoso las sombras producen caídas falsas de BSI.
+- Máscara de nubes por píxel con **Cloud Score+** (Pasquarella et al., 2023; recomendada por
+  Google y por defecto) o con s2cloudless. Cloud Score+ evalúa la calidad de cada píxel frente
+  a una referencia limpia y ya penaliza nubes, sombras de nube y neblina, que en Intag
+  (Chocó) son frecuentes.
+- Opcionalmente se enmascaran además sombras de nube, cirros y píxeles saturados con la banda
+  SCL. En terreno montañoso SCL confunde sombras topográficas con sombras de nube, por eso con
+  Cloud Score+ se recomienda desactivarlo.
 - Cada composite incluye la banda ``n_obs`` (observaciones limpias por píxel), base del
   diagnóstico de calidad: una mediana de 1 observación no es una mediana.
 - Composites robustos a colecciones vacías (no fallan, quedan enmascarados).
@@ -24,6 +29,7 @@ from deslizamientos.config import Sentinel2Config
 
 S2_SR = "COPERNICUS/S2_SR_HARMONIZED"
 S2_CLOUD_PROB = "COPERNICUS/S2_CLOUD_PROBABILITY"
+S2_CLOUD_SCORE_PLUS = "GOOGLE/CLOUD_SCORE_PLUS/V1/S2_HARMONIZED"
 
 BANDS = ("B2", "B3", "B4", "B8", "B11")  # azul, verde, rojo, NIR, SWIR1
 REFLECTANCE_SCALE = 0.0001  # valores digitales -> reflectancia de superficie (0–1)
@@ -34,13 +40,17 @@ INDICES = ("NDVI", "NDMI", "MSAVI", "BSI")
 SCL_MASKED_CLASSES = (0, 1, 3, 8, 9, 10)
 
 
-def _join_cloud_probability(aoi: ee.Geometry, start: str, end: str, cfg: Sentinel2Config):
-    sr = (
+def _scenes(aoi: ee.Geometry, start: str, end: str, cfg: Sentinel2Config) -> ee.ImageCollection:
+    return (
         ee.ImageCollection(S2_SR)
         .filterBounds(aoi)
         .filterDate(start, end)
         .filter(ee.Filter.lt("CLOUDY_PIXEL_PERCENTAGE", cfg.scene_cloud_max))
     )
+
+
+def _join_cloud_probability(aoi: ee.Geometry, start: str, end: str, cfg: Sentinel2Config):
+    sr = _scenes(aoi, start, end, cfg)
     prob = ee.ImageCollection(S2_CLOUD_PROB).filterBounds(aoi).filterDate(start, end)
     return ee.ImageCollection(
         ee.Join.saveFirst("s2cloudless").apply(
@@ -59,12 +69,17 @@ def cloud_masked_collection(
     ``end`` es exclusivo (convención de Earth Engine).
     """
     cloud_thresh = cfg.cloud_prob_thresh
+    cs_threshold = cfg.cs_threshold
     mask_shadows = cfg.mask_shadows
+    use_csplus = cfg.cloud_mask == "cloudscore_plus"
 
     def mask_image(img: ee.Image) -> ee.Image:
         img = ee.Image(img)
-        probability = ee.Image(img.get("s2cloudless")).select("probability")
-        clear = probability.lt(cloud_thresh)
+        if use_csplus:
+            clear = img.select("cs_cdf").gte(cs_threshold)
+        else:
+            probability = ee.Image(img.get("s2cloudless")).select("probability")
+            clear = probability.lt(cloud_thresh)
         if mask_shadows:
             scl_ok = img.select("SCL").remap(
                 list(SCL_MASKED_CLASSES), [0] * len(SCL_MASKED_CLASSES), 1
@@ -74,7 +89,13 @@ def cloud_masked_collection(
         masked = img.select(list(BANDS)).multiply(REFLECTANCE_SCALE).toFloat().updateMask(clear)
         return ee.Image(masked.copyProperties(img, ["system:time_start", "system:index"]))
 
-    return _join_cloud_probability(aoi, start, end, cfg).map(mask_image)
+    if use_csplus:
+        scores = ee.ImageCollection(S2_CLOUD_SCORE_PLUS)
+        # Las escenas sin Cloud Score+ quedan con cs_cdf enmascarado: no aportan píxeles.
+        scenes = _scenes(aoi, start, end, cfg).linkCollection(scores, ["cs_cdf"])
+    else:
+        scenes = _join_cloud_probability(aoi, start, end, cfg)
+    return scenes.map(mask_image)
 
 
 def with_indices(img: ee.Image) -> ee.Image:

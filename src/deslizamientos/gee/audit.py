@@ -90,4 +90,4 @@ def _rejection_reason(meta: dict[str, Any], cfg: Sentinel2Config) -> str:
     clouds = float(meta.get("nubes_escena") or 0)
     if clouds >= cfg.scene_cloud_max:
         return f"nubosidad de escena ≥ {cfg.scene_cloud_max:.0f} %"
-    return "sin probabilidad de nubes (s2cloudless) para la escena"
+    return "sin máscara de nubes disponible para la escena"

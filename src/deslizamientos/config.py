@@ -68,12 +68,19 @@ class PeriodConfig:
 @dataclass(frozen=True)
 class Sentinel2Config:
     scene_cloud_max: float = 70
-    cloud_prob_thresh: float = 40
+    cloud_prob_thresh: float = 40  # solo con cloud_mask = "s2cloudless"
     mask_shadows: bool = True
+    cloud_mask: str = "cloudscore_plus"  # "cloudscore_plus" (recomendado) o "s2cloudless"
+    cs_threshold: float = 0.60  # Cloud Score+: píxel limpio si cs_cdf >= umbral
 
     def __post_init__(self) -> None:
         _check(0 < self.scene_cloud_max <= 100, "scene_cloud_max debe estar en (0, 100].")
         _check(0 < self.cloud_prob_thresh <= 100, "cloud_prob_thresh debe estar en (0, 100].")
+        _check(
+            self.cloud_mask in ("cloudscore_plus", "s2cloudless"),
+            "cloud_mask debe ser 'cloudscore_plus' o 's2cloudless'.",
+        )
+        _check(0 < self.cs_threshold < 1, "cs_threshold debe estar en (0, 1).")
 
 
 @dataclass(frozen=True)

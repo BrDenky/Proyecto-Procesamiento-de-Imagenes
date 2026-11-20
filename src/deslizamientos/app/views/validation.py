@@ -21,7 +21,7 @@ from streamlit_folium import st_folium
 from deslizamientos.config import PROJECT_ROOT
 from deslizamientos.domain.quality import YearPair
 from deslizamientos.domain.results import WORLDCOVER_NAMES
-from deslizamientos.domain.runlog import write_run_metadata
+from deslizamientos.domain.runlog import read_method_differences, write_run_metadata
 from deslizamientos.domain.validation import (
     CALIBRATION,
     CAUSES,
@@ -99,6 +99,7 @@ def render(ctx: AppContext) -> None:
         "Paso", STEPS, horizontal=True, key="validation_step", label_visibility="collapsed"
     )
     samples, design = _load(pair)
+    _method_check(ctx, pair, samples)
     if step == STEPS[0]:
         _step_sample(ctx, pair, samples)
     elif step == STEPS[1]:
@@ -107,6 +108,32 @@ def render(ctx: AppContext) -> None:
         _step_results(ctx, pair, samples, design)
     else:
         sngr_reference.render(ctx, pair, samples)
+
+
+def _method_check(ctx: AppContext, pair: YearPair, samples: list[ValidationSample]) -> None:
+    """Advierte si el método cambió desde que se sorteó la muestra (método congelado)."""
+    if not samples:
+        return
+    _, json_path = _paths(pair)
+    diffs = read_method_differences(json_path, ctx.settings)
+    if diffs is None:
+        st.warning("La muestra no tiene registro de parámetros: no se puede verificar el método.")
+    elif diffs:
+        with st.expander(
+            f"⚠️ El método cambió desde que se generó esta muestra ({len(diffs)} parámetros). "
+            "Sus estratos corresponden al método anterior.",
+            expanded=False,
+        ):
+            st.code("\n".join(diffs), language=None)
+            st.caption(
+                "Las etiquetas describen el terreno y siguen sirviendo, pero las métricas de A y B "
+                "solo son válidas con el método con el que se sorteó la muestra. Restaure esos "
+                "parámetros o genere una muestra nueva."
+            )
+    else:
+        st.success(
+            "Método congelado: los parámetros actuales coinciden con los de la muestra.", icon="🔒"
+        )
 
 
 # --- Paso 1 -----------------------------------------------------------------------------------

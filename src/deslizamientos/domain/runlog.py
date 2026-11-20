@@ -19,7 +19,7 @@ from deslizamientos.config import Settings
 
 DATASETS = {
     "sentinel2_sr": "COPERNICUS/S2_SR_HARMONIZED",
-    "sentinel2_nubes": "COPERNICUS/S2_CLOUD_PROBABILITY",
+    "sentinel2_nubes": "GOOGLE/CLOUD_SCORE_PLUS/V1/S2_HARMONIZED (o COPERNICUS/S2_CLOUD_PROBABILITY)",
     "sentinel1": "COPERNICUS/S1_GRD",
     "dem": "COPERNICUS/DEM/GLO30_2024_1",
     "cobertura": "ESA/WorldCover/v200",
@@ -56,3 +56,34 @@ def write_run_metadata(path: Path, settings: Settings, **extra: Any) -> Path:
         encoding="utf-8",
     )
     return path
+
+
+# Secciones que definen el método de detección. Si cambian después de sortear una muestra,
+# sus estratos ya no corresponden al método evaluado.
+METHOD_SECTIONS = ("aoi", "sentinel2", "calidad", "deteccion")
+
+
+def method_differences(saved: dict[str, Any], settings: Settings) -> list[str]:
+    """Parámetros del método que difieren entre una ejecución guardada y la configuración actual.
+
+    ``saved`` es el diccionario ``parametros`` de un JSON de ``run_metadata``. Las claves que la
+    ejecución guardada no registró (versiones anteriores) se informan como "no registrado".
+    """
+    current = settings.to_dict()
+    diffs = []
+    for section in METHOD_SECTIONS:
+        old, new = saved.get(section, {}), current.get(section, {})
+        for key, value in new.items():
+            if key not in old:
+                diffs.append(f"{section}.{key}: no registrado → {value!r}")
+            elif old[key] != value:
+                diffs.append(f"{section}.{key}: {old[key]!r} → {value!r}")
+    return diffs
+
+
+def read_method_differences(json_path: Path, settings: Settings) -> list[str] | None:
+    """Como ``method_differences`` leyendo el JSON; ``None`` si no existe o no tiene parámetros."""
+    if not json_path.exists():
+        return None
+    saved = json.loads(json_path.read_text(encoding="utf-8")).get("parametros")
+    return None if saved is None else method_differences(saved, settings)

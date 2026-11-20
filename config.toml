@@ -18,8 +18,10 @@ year_end = 2025
 
 [sentinel2]
 scene_cloud_max = 70        # % de nubes de escena (preselección laxa)
-cloud_prob_thresh = 40      # probabilidad s2cloudless por píxel
-mask_shadows = true         # enmascarar además sombras de nube / cirros con la banda SCL
+cloud_mask = "cloudscore_plus"  # "cloudscore_plus" (recomendado) o "s2cloudless"
+cs_threshold = 0.60         # Cloud Score+: píxel limpio si cs_cdf >= 0.60 (valor sugerido por Google)
+cloud_prob_thresh = 40      # probabilidad s2cloudless por píxel (solo con cloud_mask = "s2cloudless")
+mask_shadows = false        # SCL: con Cloud Score+ no hace falta y confunde sombras topográficas
 
 [calidad]
 min_obs = 3                 # observaciones limpias mínimas por píxel para confiar en la mediana
