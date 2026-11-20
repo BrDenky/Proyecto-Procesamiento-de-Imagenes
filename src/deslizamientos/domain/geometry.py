@@ -60,3 +60,35 @@ def looks_geographic(geojson: GeoJSON) -> bool:
     """True si las coordenadas parecen lon/lat en grados (y no, p. ej., UTM en metros)."""
     min_lon, min_lat, max_lon, max_lat = bounds(geojson)
     return -180 <= min_lon <= max_lon <= 180 and -90 <= min_lat <= max_lat <= 90
+
+
+def _polygons(geom: GeoJSON) -> Iterator[list]:
+    """Anillos de cada polígono (lista de anillos) de una geometría cualquiera."""
+    kind = geom.get("type")
+    if kind == "Polygon":
+        yield geom["coordinates"]
+    elif kind == "MultiPolygon":
+        yield from geom["coordinates"]
+    elif kind == "GeometryCollection":
+        for g in geom.get("geometries", []):
+            yield from _polygons(g)
+
+
+def outside_mask(geojson: GeoJSON, margin_deg: float = 1.0) -> GeoJSON:
+    """Polígono que cubre un rectángulo amplio alrededor del AOI **excepto** el AOI.
+
+    Sirve para oscurecer en el mapa todo lo que queda fuera del cantón: el rectángulo es el
+    anillo exterior y el contorno exterior de cada polígono del AOI es un hueco.
+    """
+    min_lon, min_lat, max_lon, max_lat = bounds(geojson)
+    w, s = min_lon - margin_deg, min_lat - margin_deg
+    e, n = max_lon + margin_deg, max_lat + margin_deg
+    outer = [[w, s], [e, s], [e, n], [w, n], [w, s]]
+    holes = [rings[0] for rings in _polygons(geometry_of(geojson)) if rings]
+    if not holes:
+        raise ValueError("El AOI no contiene polígonos.")
+    return {
+        "type": "Feature",
+        "properties": {},
+        "geometry": {"type": "Polygon", "coordinates": [outer, *holes]},
+    }

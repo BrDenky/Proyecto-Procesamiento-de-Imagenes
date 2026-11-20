@@ -59,6 +59,13 @@ diapositivas 13–15). Antes la app *encontraba* candidatos; ahora además los *
 **Opción fácil:** doble clic en **`iniciar_app.bat`** (en la carpeta del proyecto). Se abre el
 navegador en `http://localhost:8501`. La primera carga tarda 1–2 minutos.
 
+**Carga rápida (recomendado una vez):** en una terminal ejecute
+`.venv\Scripts\deslizamientos precalcular`. Calcula y guarda en `resultados/precalculo/`
+la cobertura, las estadísticas, los polígonos y los resultados SNGR de todos los pares, y las
+fechas de las imágenes Wayback de la muestra (20–40 min la primera vez). Después la app abre
+cada pestaña en segundos. Si cambia parámetros en la barra lateral, la app calcula lo nuevo y
+también lo guarda. Los mapas solo muestran el cantón y su entorno (lo de afuera se oscurece).
+
 **Desde una terminal:**
 
 ```

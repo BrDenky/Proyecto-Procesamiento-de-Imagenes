@@ -44,6 +44,24 @@ validado.
 
 Verificado con Earth Engine real y pruebas automatizadas (unitarias + integración).
 
+## Precálculo y mapas acotados (v0.7)
+
+```bash
+deslizamientos precalcular
+```
+
+Guarda en `resultados/precalculo/` (fuera de git) todo lo que la app pide a Earth Engine:
+límite del cantón, cobertura y auditoría por año, estadísticas y áreas por estrato de cada par,
+polígonos A y B, eventos SNGR y controles al azar, y las fechas Wayback de los puntos de la
+muestra. Cada archivo se identifica con una huella SHA-256 de los parámetros que lo generan
+(`src/deslizamientos/store.py`): si cambia un parámetro, se recalcula solo lo afectado, y lo
+que la app calcula en vivo también se guarda. `DESLIZ_SIN_PRECALCULO=1` desactiva la caché.
+Las capas de teselas de Earth Engine siguen siendo en vivo (sus URL caducan).
+
+Los mapas generales quedan acotados al cantón: no se puede salir de su entorno (≈5 km) ni
+alejarse más allá del zoom 10, las capas base solo descargan teselas de esa zona y lo de fuera
+del límite se oscurece.
+
 ## Umbral adaptativo por pendiente (v0.6)
 
 **Problema observado** (revisión en Google Earth y diagnóstico del par 2022→2023): el modelo

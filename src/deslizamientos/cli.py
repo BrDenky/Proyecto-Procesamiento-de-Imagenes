@@ -356,6 +356,15 @@ def cmd_sngr(args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_precalcular(args: argparse.Namespace) -> int:
+    from deslizamientos import precompute
+
+    settings: Settings = load_settings(args.config)
+    if args.proyecto:
+        settings = settings.with_project(args.proyecto)
+    return precompute.run(settings, wayback=not args.sin_wayback, audit=not args.sin_auditoria)
+
+
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(prog="deslizamientos", description=__doc__.splitlines()[0])
     parser.add_argument("--config", help="Ruta a config.toml (por defecto, el del proyecto).")
@@ -442,6 +451,14 @@ def build_parser() -> argparse.ArgumentParser:
     )
     p.add_argument("--semilla", type=int, default=42)
     p.set_defaults(func=cmd_sngr)
+
+    p = sub.add_parser(
+        "precalcular",
+        help="Calcular y guardar en disco lo que consulta la app (carga rápida).",
+    )
+    p.add_argument("--sin-wayback", action="store_true", help="No consultar fechas de Wayback.")
+    p.add_argument("--sin-auditoria", action="store_true", help="No auditar escenas por año.")
+    p.set_defaults(func=cmd_precalcular)
     return parser
 
 

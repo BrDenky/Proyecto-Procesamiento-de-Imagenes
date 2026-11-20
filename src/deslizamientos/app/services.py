@@ -19,6 +19,7 @@ from typing import Any
 import ee
 import streamlit as st
 
+from deslizamientos import store
 from deslizamientos.config import AoiConfig, Settings
 from deslizamientos.domain.events import KnownEvent, event_windows
 from deslizamientos.domain.quality import YearCoverage, YearPair
@@ -64,9 +65,17 @@ def get_aoi(key: str) -> AoiSource:
     return _AOIS[key]
 
 
-@st.cache_data(show_spinner="Cargando el área de interés…", ttl=CACHE_TTL_S)
 def default_aoi(aoi_cfg: AoiConfig, project: str) -> AoiSource:
-    del project  # parte de la clave de caché: la sesión de EE depende del proyecto
+    """AOI del cantón; la fecha del shapefile entra en la clave (si se agrega o cambia, se recarga)."""
+    path = aoi_cfg.shapefile_path()
+    stamp = path.stat().st_mtime if path.exists() else None
+    return _default_aoi(aoi_cfg, project, stamp)
+
+
+@st.cache_data(show_spinner="Cargando el área de interés…", ttl=CACHE_TTL_S)
+@store.disk_cached("aoi")
+def _default_aoi(aoi_cfg: AoiConfig, project: str, shapefile_mtime: float | None) -> AoiSource:
+    del project, shapefile_mtime  # solo forman parte de la clave de caché
     return resolve_aoi(aoi_cfg)
 
 
@@ -79,6 +88,7 @@ def _analysis(settings: Settings, aoi_key: str) -> Analysis:
 
 
 @st.cache_data(show_spinner="Diagnosticando cobertura de datos válidos por año…", ttl=CACHE_TTL_S)
+@store.disk_cached("cobertura")
 def _coverages(settings: Settings, aoi_key: str) -> list[YearCoverage]:
     return stats.year_coverages(_analysis(settings, aoi_key), settings.periodo.years)
 
@@ -106,6 +116,7 @@ _PAIR_SECTIONS = ("sentinel2", "calidad", "deteccion")
 
 
 @st.cache_data(show_spinner=False, ttl=CACHE_TTL_S)
+@store.disk_cached("estadisticas_par")
 def _pair_stats(settings: Settings, aoi_key: str, pair: YearPair) -> PairStats:
     analysis = _analysis(settings, aoi_key)
     change = analysis.pair_change(pair)
@@ -201,6 +212,7 @@ def point_series(settings: Settings, aoi_key: str, lat: float, lon: float) -> di
 
 
 @st.cache_data(show_spinner="Vectorizando candidatos…", ttl=CACHE_TTL_S)
+@store.disk_cached("poligonos")
 def _candidate_features(
     settings: Settings,
     aoi_key: str,
@@ -382,6 +394,7 @@ def tasks(limit: int = 10) -> list[dict[str, Any]]:
 
 
 @st.cache_data(show_spinner="Auditando escenas Sentinel-2…", ttl=CACHE_TTL_S)
+@store.disk_cached("auditoria_escenas")
 def _scene_audit(settings: Settings, aoi_key: str, start: str, end: str) -> list[dict[str, Any]]:
     analysis = _analysis(settings, aoi_key)
     return audit.scene_audit(analysis.aoi, start, end, settings.sentinel2)
@@ -395,6 +408,7 @@ def scene_audit(settings: Settings, aoi_key: str, start: str, end: str) -> list[
 
 
 @st.cache_data(show_spinner="Calculando el área de cada estrato…", ttl=CACHE_TTL_S)
+@store.disk_cached("areas_estrato")
 def _stratum_areas(settings: Settings, aoi_key: str, pair: YearPair) -> dict[Stratum, float]:
     analysis = _analysis(settings, aoi_key)
     return gee_validation.stratum_areas(
@@ -468,6 +482,7 @@ def reference_iou(
 
 
 @st.cache_data(show_spinner="Buscando candidatos alrededor de cada evento SNGR…", ttl=CACHE_TTL_S)
+@store.disk_cached("sngr_eventos")
 def _sngr_event_hits(
     settings: Settings, aoi_key: str, pair: YearPair, events: tuple, buffer_m: float
 ) -> list[dict[str, Any]]:
@@ -483,6 +498,7 @@ def sngr_event_hits(
 
 
 @st.cache_data(show_spinner="Calculando círculos de control al azar…", ttl=CACHE_TTL_S)
+@store.disk_cached("sngr_controles")
 def _sngr_controls(
     settings: Settings,
     aoi_key: str,
@@ -532,6 +548,7 @@ def wayback_releases() -> list:
 @st.cache_data(
     show_spinner="Buscando imágenes de alta resolución con fecha (Esri Wayback)…", ttl=7 * 24 * 3600
 )
+@store.disk_cached("wayback")
 def wayback_captures(lat: float, lon: float, year_from: int, year_to: int) -> list:
     """Capturas distintas en el punto (fecha real de la imagen, resolución, proveedor)."""
     from deslizamientos.imagery import wayback

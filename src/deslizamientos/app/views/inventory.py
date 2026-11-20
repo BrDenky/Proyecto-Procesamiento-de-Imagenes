@@ -42,7 +42,7 @@ def render(ctx: AppContext) -> None:
     c1, c2, c3 = st.columns(3)
     scale = c1.select_slider("Escala de vectorización (m)", options=[10, 20, 30], value=10)
     min_area = c2.number_input("Área mínima del polígono (m²)", 0, 100_000, 500, step=100)
-    limit = c3.number_input("Máximo de polígonos", 10, MAX_DIRECT_FEATURES, 1000, step=100)
+    limit = c3.number_input("Máximo de polígonos", 10, MAX_DIRECT_FEATURES, 2000, step=100)
 
     request = (pair, scale, float(min_area), int(limit), variant)
     if st.button("Generar inventario", type="primary"):

@@ -10,7 +10,8 @@ import ee
 import folium
 from folium import plugins
 
-from deslizamientos.domain.geometry import GeoJSON
+from deslizamientos.domain.geometry import GeoJSON, outside_mask
+from deslizamientos.domain.geometry import bounds as geo_bounds
 from deslizamientos.domain.results import CONFIDENCE_PALETTE, Confidence
 
 # Reflectancia de superficie (0–1) tras aplicar el factor de escala 0,0001.
@@ -36,6 +37,9 @@ VIS_DVH = {"min": -6, "max": 6, "palette": ["#2166ac", "#f7f7f7", "#b2182b"]}
 VIS_SAR_CANDIDATE = {"palette": ["#00e5ff"]}
 VIS_VARIANT_A = {"palette": ["#b15dff"]}  # morado: solo cambio espectral
 VIS_BURNED = {"palette": ["#000000"]}
+
+AOI_PADDING_DEG = 0.05  # margen alrededor del cantón (≈ 5 km)
+AOI_MIN_ZOOM = 10
 
 FIRST_YEAR_PALETTE = ["#440154", "#3b528b", "#21918c", "#5ec962", "#fde725"]
 
@@ -76,15 +80,35 @@ def build_map(
     ``vector_layers`` (p. ej. ``folium.GeoJson``) se agregan aquí y no después: el control
     de capas debe crearse al final, o su JavaScript referencia capas aún no definidas.
     """
-    m = folium.Map(location=center, zoom_start=zoom, tiles=None, control_scale=True)
+    # Con AOI, el mapa queda acotado al cantón: no se puede desplazar ni alejar más allá de su
+    # entorno, solo se descargan teselas de esa zona y lo de fuera se oscurece.
+    limits: dict = {}
+    tile_bounds = None
+    if aoi_geojson is not None:
+        w, s, e, n = geo_bounds(aoi_geojson)
+        pad = AOI_PADDING_DEG
+        limits = {
+            "max_bounds": True,
+            "min_lat": s - pad,
+            "max_lat": n + pad,
+            "min_lon": w - pad,
+            "max_lon": e + pad,
+            "max_bounds_viscosity": 1.0,
+        }
+        tile_bounds = [[s - pad, w - pad], [n + pad, e + pad]]
+    m = folium.Map(location=center, zoom_start=zoom, tiles=None, control_scale=True, **limits)
+    if limits:
+        m.options["min_zoom"] = AOI_MIN_ZOOM  # sin capa base por defecto, folium no lo aplica
+    extra = {"bounds": tile_bounds} if tile_bounds else {}
     folium.TileLayer(
         tiles="https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}",
         attr="Esri World Imagery",
         name="Satélite (Esri)",
+        **extra,
     ).add_to(m)
     # Leaflet dibuja encima la última capa base añadida: las alternativas van ocultas.
-    folium.TileLayer("OpenTopoMap", name="Topográfico (OpenTopoMap)", show=False).add_to(m)
-    folium.TileLayer("OpenStreetMap", name="Calles (OSM)", show=False).add_to(m)
+    folium.TileLayer("OpenTopoMap", name="Topográfico (OpenTopoMap)", show=False, **extra).add_to(m)
+    folium.TileLayer("OpenStreetMap", name="Calles (OSM)", show=False, **extra).add_to(m)
 
     for layer in layers:
         folium.TileLayer(
@@ -98,6 +122,13 @@ def build_map(
         ).add_to(m)
 
     if aoi_geojson is not None:
+        folium.GeoJson(
+            outside_mask(aoi_geojson),
+            name="Fuera del cantón",
+            control=False,
+            interactive=False,
+            style_function=lambda _: {"stroke": False, "fillColor": "#000000", "fillOpacity": 0.6},
+        ).add_to(m)
         folium.GeoJson(
             aoi_geojson,
             name="Límite AOI",

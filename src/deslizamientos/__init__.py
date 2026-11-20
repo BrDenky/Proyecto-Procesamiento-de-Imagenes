@@ -11,4 +11,4 @@ Estructura del paquete:
 - ``deslizamientos.cli``: línea de comandos para corridas reproducibles por lotes.
 """
 
-__version__ = "0.6.0"
+__version__ = "0.7.0"
