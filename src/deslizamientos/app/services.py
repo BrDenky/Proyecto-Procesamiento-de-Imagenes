@@ -517,3 +517,23 @@ def sngr_controls(
     return _sngr_controls(
         _only(settings, *_PAIR_SECTIONS), aoi_key, pair, events, nearby, n_azar, n_anillo, buffer_m
     )
+
+
+# --- Imágenes de alta resolución (Esri Wayback) -----------------------------------------------
+
+
+@st.cache_data(show_spinner=False, ttl=24 * 3600)
+def wayback_releases() -> list:
+    from deslizamientos.imagery import wayback
+
+    return wayback.fetch_releases()
+
+
+@st.cache_data(
+    show_spinner="Buscando imágenes de alta resolución con fecha (Esri Wayback)…", ttl=7 * 24 * 3600
+)
+def wayback_captures(lat: float, lon: float, year_from: int, year_to: int) -> list:
+    """Capturas distintas en el punto (fecha real de la imagen, resolución, proveedor)."""
+    from deslizamientos.imagery import wayback
+
+    return wayback.captures_at(lat, lon, year_from, year_to, wayback_releases())

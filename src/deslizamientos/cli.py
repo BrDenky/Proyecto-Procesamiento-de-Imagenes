@@ -228,6 +228,24 @@ def cmd_validar(args: argparse.Namespace) -> int:
             print(f"   F1 IC95%: {ci['f1'][0]:.3f} – {ci['f1'][1]:.3f}")
         if ev.missing_strata:
             print("   estratos sin etiquetas:", ", ".join(h.label for h in ev.missing_strata))
+
+    from deslizamientos.domain import agreement
+
+    review = (
+        Path(args.revision2)
+        if args.revision2
+        else csv_path.with_name(f"{csv_path.stem}_revision2.csv")
+    )
+    if review.exists():
+        second = agreement.parse_second_labels(review.read_text(encoding="utf-8-sig"))
+        for name, ag in agreement.agreement_report(samples, second).items():
+            kappa = "n/d" if ag.kappa is None else f"{ag.kappa:.3f}"
+            print(f"Kappa ({name.replace('_', ' ')}): {kappa} · n={ag.n} · {ag.strength}")
+    else:
+        ids = agreement.double_review_ids(samples)
+        print(
+            f"Sin segunda revisión ({review.name}): faltan {len(ids)} puntos por doble etiquetado."
+        )
     return 0
 
 
@@ -386,6 +404,10 @@ def build_parser() -> argparse.ArgumentParser:
     p = sub.add_parser("validar", help="Métricas de A y B a partir de una muestra etiquetada.")
     p.add_argument("--muestra", required=True, help="CSV etiquetado (con su .json al lado).")
     p.add_argument("--particion", default="prueba", choices=["prueba", "calibracion", "todas"])
+    p.add_argument(
+        "--revision2",
+        help="CSV del segundo intérprete (por defecto MUESTRA_revision2.csv si existe).",
+    )
     p.set_defaults(func=cmd_validar)
 
     p = sub.add_parser(

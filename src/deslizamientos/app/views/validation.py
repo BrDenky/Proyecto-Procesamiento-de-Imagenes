@@ -19,6 +19,7 @@ import streamlit as st
 from streamlit_folium import st_folium
 
 from deslizamientos.config import PROJECT_ROOT
+from deslizamientos.domain import agreement
 from deslizamientos.domain.quality import YearPair
 from deslizamientos.domain.results import WORLDCOVER_NAMES
 from deslizamientos.domain.runlog import read_method_differences, write_run_metadata
@@ -292,23 +293,7 @@ def _step_label(ctx: AppContext, pair: YearPair, samples: list[ValidationSample]
         t1.image(pre_url, caption=f"Sentinel-2 {pair.year_from} (antes)", width="stretch")
         t2.image(post_url, caption=f"Sentinel-2 {pair.year_to} (después)", width="stretch")
         st.caption("Recuadros de 600 m × 600 m centrados en el punto (composite anual, 10 m).")
-        m = maps.build_map(
-            (sample.lat, sample.lon),
-            [],
-            None,
-            zoom=17,
-            markers=[(sample.lat, sample.lon, sample.id)],
-        )
-        st_folium(
-            m,
-            height=330,
-            use_container_width=True,
-            returned_objects=[],
-            key=f"label_map_{sample.id}",
-        )
-        st.caption(
-            "Imagen de alta resolución actual (Esri). Para fechas antiguas use Google Earth Pro."
-        )
+        wayback_note = _wayback_panel(pair, sample)
     with right:
         st.markdown(
             f"**{sample.id}** · ({sample.lat:.5f}, {sample.lon:.5f}) · partición *{sample.split}*"
@@ -353,6 +338,8 @@ def _step_label(ctx: AppContext, pair: YearPair, samples: list[ValidationSample]
                     st.error("Elija una etiqueta.")
                 else:
                     st.session_state["interpreter"] = interpreter
+                    if wayback_note and wayback_note not in notes:
+                        notes = f"{notes} | {wayback_note}" if notes else wayback_note
                     updated = [
                         s.labeled(label, cause, interpreter, notes) if s.id == sample.id else s
                         for s in samples
@@ -363,6 +350,175 @@ def _step_label(ctx: AppContext, pair: YearPair, samples: list[ValidationSample]
                     st.rerun()
 
     _downloads(pair, samples)
+    _second_review(pair, samples)
+
+
+def _review_path(pair: YearPair) -> Path:
+    return VALIDATION_DIR / f"muestra_{pair.year_from}_{pair.year_to}_revision2.csv"
+
+
+def _second_review(pair: YearPair, samples: list[ValidationSample]) -> None:
+    """Subconjunto (20 %) para un segundo intérprete, a ciegas, y carga de sus etiquetas."""
+    ids = agreement.double_review_ids(samples)
+    path = _review_path(pair)
+    done = (
+        len(agreement.parse_second_labels(path.read_text(encoding="utf-8"))) if path.exists() else 0
+    )
+    with st.expander(
+        f"Segunda revisión: {len(ids)} puntos (20 %) · {done} etiquetados por el 2º intérprete"
+    ):
+        st.markdown(
+            "Otra persona etiqueta estos puntos **sin ver** el modelo ni sus etiquetas. Con eso "
+            "se calcula el **kappa de Cohen** (paso 3): sin él, la referencia es la opinión de "
+            "una sola persona. El archivo no incluye estrato ni datos del modelo, y el orden está "
+            "barajado."
+        )
+        stem = f"revision2_{pair.year_from}_{pair.year_to}"
+        c1, c2 = st.columns(2)
+        c1.download_button(
+            "CSV para el 2º intérprete",
+            agreement.blind_csv(samples, ids),
+            file_name=f"{stem}.csv",
+            mime="text/csv",
+        )
+        c2.download_button(
+            "KML para Google Earth Pro",
+            agreement.blind_kml(samples, ids, f"Revisión 2 · {pair.label}"),
+            file_name=f"{stem}.kml",
+            mime="application/vnd.google-earth.kml+xml",
+        )
+        upload = st.file_uploader(
+            "CSV etiquetado por el 2º intérprete", type=["csv"], key="review2_csv"
+        )
+        if upload is not None and st.button("Guardar segunda revisión"):
+            try:
+                text = upload.getvalue().decode("utf-8-sig")
+                parsed = agreement.parse_second_labels(text)
+            except (ValidationError, UnicodeDecodeError) as exc:
+                st.error(f"No se pudo leer: {exc}")
+            else:
+                outside = sorted(set(parsed) - set(ids))
+                path.write_text(text, encoding="utf-8")
+                st.success(f"Guardadas {len(parsed)} etiquetas en `{path.name}`.")
+                if outside:
+                    st.warning(
+                        f"{len(outside)} ids no pertenecen al subconjunto de doble revisión."
+                    )
+
+
+def _agreement_section(pair: YearPair, samples: list[ValidationSample]) -> None:
+    path = _review_path(pair)
+    if not path.exists():
+        return
+    second = agreement.parse_second_labels(path.read_text(encoding="utf-8"))
+    report = agreement.agreement_report(samples, second)
+    st.subheader("Acuerdo entre intérpretes (kappa de Cohen)")
+    rows = []
+    for name, ag in (
+        ("Tres clases", report["tres_clases"]),
+        ("Deslizamiento / no", report["binario"]),
+    ):
+        rows.append(
+            {
+                "Comparación": name,
+                "Puntos": ag.n,
+                "Acuerdo observado (%)": None
+                if ag.observed is None
+                else round(100 * ag.observed, 1),
+                "Kappa": None if ag.kappa is None else round(ag.kappa, 3),
+                "Fuerza (Landis y Koch)": ag.strength,
+            }
+        )
+    st.dataframe(pd.DataFrame(rows), hide_index=True, width="stretch")
+    binary = report["binario"]
+    if binary.kappa is not None and binary.kappa < 0.6:
+        st.warning(
+            "Kappa < 0,60: los intérpretes no coinciden lo suficiente. Revise juntos los "
+            "desacuerdos y precise el criterio antes de confiar en las métricas."
+        )
+
+
+def _capture_text(capture) -> str:
+    return f"{capture.date.isoformat()} · {capture.resolution_m:g} m · {capture.provider}"
+
+
+def _wayback_panel(pair: YearPair, sample: ValidationSample) -> str:
+    """Imágenes de alta resolución antes/después con su fecha real (Esri Wayback).
+
+    Devuelve el texto que se agrega a las notas del punto (trazabilidad de la referencia).
+    """
+    from datetime import date
+
+    from deslizamientos.imagery import wayback
+
+    st.markdown("**Alta resolución con fecha de captura (Esri World Imagery Wayback)**")
+    try:
+        captures = services.wayback_captures(
+            round(sample.lat, 6), round(sample.lon, 6), pair.year_from - 3, date.today().year
+        )
+    except wayback.WaybackError as exc:
+        st.warning(f"No se pudo consultar Wayback: {exc}. Use Google Earth Pro (KML del paso 1).")
+        return ""
+    fine = [c for c in captures if c.resolution_m <= 1.2]
+    if not fine:
+        st.warning(
+            "No hay imágenes de ≤ 1 m en este punto. Use Google Earth Pro o marque *Incierto*."
+        )
+        return ""
+    before, after = wayback.default_pair(fine, pair.year_from, pair.year_to)
+    c1, c2 = st.columns(2)
+    pick_before = c1.selectbox(
+        "Antes",
+        fine,
+        index=fine.index(before) if before else 0,
+        format_func=_capture_text,
+        key=f"wb_before_{sample.id}",
+    )
+    pick_after = c2.selectbox(
+        "Después",
+        fine,
+        index=fine.index(after) if after else len(fine) - 1,
+        format_func=_capture_text,
+        key=f"wb_after_{sample.id}",
+    )
+    if before is None:
+        st.warning(f"No hay imagen de alta resolución anterior a fines de {pair.year_from}.")
+    if after is None:
+        st.warning(
+            f"No hay imagen de alta resolución posterior al inicio de {pair.year_to}: no se puede "
+            "confirmar un cambio de este par con Wayback. Use Google Earth Pro o marque *Incierto*."
+        )
+    elif after.date.year > pair.year_to + 1:
+        st.info(
+            f"La primera imagen posterior es de {after.date.year}: una cicatriz pequeña pudo "
+            "revegetarse. Si no ve nada, considere *Incierto* en vez de *No es deslizamiento*."
+        )
+    m1, m2 = st.columns(2)
+    with m1:
+        st_folium(
+            maps.wayback_map(
+                sample.lat, sample.lon, pick_before.release.tile_url, _capture_text(pick_before)
+            ),
+            height=300,
+            use_container_width=True,
+            returned_objects=[],
+            key=f"wb_map_before_{sample.id}_{pick_before.release.number}",
+        )
+    with m2:
+        st_folium(
+            maps.wayback_map(
+                sample.lat, sample.lon, pick_after.release.tile_url, _capture_text(pick_after)
+            ),
+            height=300,
+            use_container_width=True,
+            returned_objects=[],
+            key=f"wb_map_after_{sample.id}_{pick_after.release.number}",
+        )
+    st.caption(
+        "Círculo amarillo: 50 m alrededor del punto. La fecha es la de captura de la imagen, no la "
+        "de la versión de Wayback. Para más fechas use Google Earth Pro (imágenes históricas)."
+    )
+    return f"wayback antes={pick_before.date.isoformat()} después={pick_after.date.isoformat()}"
 
 
 def _fmt(value: float | None, ndigits: int) -> str:
@@ -419,6 +575,7 @@ def _step_results(
     ctx: AppContext, pair: YearPair, samples: list[ValidationSample], design: SampleDesign | None
 ) -> None:
     labeled = [s for s in samples if s.truth is not None]
+    _agreement_section(pair, samples)
     if not labeled:
         st.info(
             "Aún no hay puntos etiquetados como *deslizamiento* o *no deslizamiento*. "

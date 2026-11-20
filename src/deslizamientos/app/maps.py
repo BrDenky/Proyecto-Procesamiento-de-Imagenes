@@ -130,3 +130,17 @@ def legend_html(items: Sequence[tuple[str, str]]) -> str:
 
 
 CONFIDENCE_LEGEND = [(f"Confianza {c.label}", c.color) for c in Confidence]
+
+
+def wayback_map(lat: float, lon: float, tile_url: str, caption: str, zoom: int = 17) -> folium.Map:
+    """Mapa con una versión fija de Esri World Imagery Wayback y el punto marcado."""
+    m = folium.Map(location=(lat, lon), zoom_start=zoom, tiles=None, control_scale=True)
+    folium.TileLayer(
+        tiles=tile_url, attr=f"Esri World Imagery Wayback · {caption}", max_zoom=19
+    ).add_to(m)
+    folium.CircleMarker((lat, lon), radius=6, color="#ff2d2d", weight=2, fill=False).add_to(m)
+    folium.Circle(
+        (lat, lon), radius=50, color="#ffff00", weight=1, fill=False, dash_array="4"
+    ).add_to(m)
+    plugins.MeasureControl(primary_length_unit="meters", primary_area_unit="sqmeters").add_to(m)
+    return m
