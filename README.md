@@ -197,7 +197,7 @@ src/deslizamientos/
   app/                       interfaz Streamlit (servicios cacheados + vistas)
   cli.py                     línea de comandos
 tests/                       pytest (unitarias + integración opcional con GEE)
-data/aoi/                    colocar aquí Cotacachi.shp (+ .shx .dbf .prj)
+data/aoi/                    límite oficial CONALI del cantón (Cotacachi.shp + .shx .dbf .prj)
 data/eventos_conocidos.csv   plantilla de eventos
 data/validacion/             muestras de validación (CSV, KML, JSON)
 ```
@@ -222,8 +222,13 @@ pip install -e ".[shapefile,dev,notebook]"
 earthengine authenticate
 ```
 
-**AOI**: copie el shapefile del cantón (`Cotacachi.shp`, `.shx`, `.dbf`, `.prj`) a `data/aoi/`.
-Si no está, la app usa automáticamente el límite de FAO GAUL 2025 (menos preciso que el oficial del INEC).
+**AOI**: `data/aoi/Cotacachi.shp` es el límite **oficial** del cantón: capa *Organización
+Territorial Cantonal* del CONALI (códigos DPA del INEC: cantón 1003, 2019), 1864,9 km². Cita:
+*CONALI, Límites territoriales de la organización territorial del Estado interprovinciales e
+intercantonales, aprobado el 15 de mayo de 2018.* Al leerlo, el borde se simplifica a 5 m (medio
+píxel; el área no cambia) para no enviar 40 000 vértices en cada petición a Earth Engine. Si el
+archivo falta, la app usa FAO GAUL 2025 (IoU 0,987 con el oficial; bordes desplazados una mediana
+de 50 m y hasta 0,7 km).
 
 **Proyecto de Earth Engine**: se toma de `config.toml`, de la variable `EE_PROJECT` o de la
 barra lateral. La cuenta autenticada debe tener el rol *Service Usage Consumer* en el proyecto.

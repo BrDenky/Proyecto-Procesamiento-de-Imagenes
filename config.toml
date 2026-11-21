@@ -8,6 +8,7 @@ project = "galapagossafe"
 [aoi]
 # Shapefile del cantón (EPSG:32617 en el original). Si no existe o no está instalado
 # geopandas, se usa el límite de FAO GAUL nivel 2 como respaldo.
+# data/aoi/Cotacachi.shp: límite oficial CONALI 2018 (DPA INEC 1003), entregado por el profesor.
 shapefile = "data/aoi/Cotacachi.shp"
 gaul_name = "Cotacachi"
 gaul_province = "Imbabura"

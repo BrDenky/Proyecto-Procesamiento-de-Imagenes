@@ -10,13 +10,13 @@ sngr_id,fecha,tipo,parroquia,sector,lat,lon,metros_via,evidencia_%,evaluable,det
 53950,2022-05-19,ALUVION,Sagrario,"Puente sobre el río Ambi, vía Cotacachi-Atuntaquí",0.3103,-78.247,10.0,100,True,True,False,7812,0,-0.498
 53967,2022-05-19,DESLIZAMIENTO,Peñaherrera,"Pajonal, vía a la Comuna Cuaraví",0.319,-78.565,0.0,100,True,True,True,2770,358,-0.489
 57126,2023-01-16,DESLIZAMIENTO,Peñaherrera,Nangulvi Alto,0.3406,-78.5421,15.0,100,True,True,True,4585,4585,-0.446
-57321,2023-01-22,DESLIZAMIENTO,Garcia Moreno  (Llurimagua),Cielo Verde; vía Saguangal - Las Golodrinas [E29],0.23413,-78.8713,25.0,100,True,True,True,14,14,-0.238
-57370,2023-01-25,DESLIZAMIENTO,Garcia Moreno  (Llurimagua),Magdalena Bajo - Cielo Verde - Salto del Tigre; vía Saguangal - Las Golondrinas [E29],0.2362,-78.8622,100.0,80.7,True,False,False,0,0,-0.117
+57321,2023-01-22,DESLIZAMIENTO,Garcia Moreno  (Llurimagua),Cielo Verde; vía Saguangal - Las Golodrinas [E29],0.23413,-78.8713,25.0,90.0,True,True,True,14,14,-0.238
+57370,2023-01-25,DESLIZAMIENTO,Garcia Moreno  (Llurimagua),Magdalena Bajo - Cielo Verde - Salto del Tigre; vía Saguangal - Las Golondrinas [E29],0.2362,-78.8622,100.0,100,True,False,False,0,0,-0.193
 58504,2023-03-11,DESLIZAMIENTO,Plaza Gutierrez  (Calvario),"La Delicia, vía Cotacachi - Apuela",0.3501,-78.447,20.0,99.9,True,False,False,0,0,-0.197
 58780,2023-03-18,DESLIZAMIENTO,6 De Julio De Cuellaje (Cab. En Cuellaje),Vía Cuellaje - El Cristal,0.3891,-78.5283,20.0,100,True,True,True,1960,1859,-0.338
 59547,2023-04-06,ALUVION,Vacas Galindo (El Churo) (Cab.En San Miguel Alto,Balsapamba - Pan de Azúcar,0.3216,-78.5322,30.0,100,True,True,True,6835,6835,-0.51
-59567,2023-04-06,DESLIZAMIENTO,Garcia Moreno  (Llurimagua),"Saguangal vía, Santa Rosa -Llumiragua [E-29]",0.234,-78.871,75.0,98.3,True,True,True,43,43,-0.238
-59619,2023-04-08,DESLIZAMIENTO,Imantag,"vía, Atuntaqui - Imantag",0.3522,-78.2344,20.0,98.8,True,False,False,0,0,-0.243
+59567,2023-04-06,DESLIZAMIENTO,Garcia Moreno  (Llurimagua),"Saguangal vía, Santa Rosa -Llumiragua [E-29]",0.234,-78.871,75.0,83.2,True,True,True,43,43,-0.238
+59619,2023-04-08,DESLIZAMIENTO,Imantag,"vía, Atuntaqui - Imantag",0.3522,-78.2344,20.0,100,True,False,False,0,0,-0.243
 60226,2023-04-22,DESLIZAMIENTO,Imantag,San Luis de la Carbonería; Hacienda La Marujita,0.3622,-78.2767,0.0,100,True,True,False,2843,0,-0.402
 60234,2023-04-22,DESLIZAMIENTO,Imantag,CECIB Provincia del Oro,0.3574,-78.2738,0.0,100,True,True,False,1311,0,-0.367
 60281,2023-04-23,DESLIZAMIENTO,Apuela,Irubí - Guamirla,0.419614,-78.42664,0.0,100,True,True,True,11970,7197,-0.629

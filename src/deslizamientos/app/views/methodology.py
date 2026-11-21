@@ -33,7 +33,7 @@ La app implementa el diseño mínimo propuesto (sección 6):
 
 ### Flujo
 
-1. **AOI** — cantón Cotacachi (shapefile local o FAO GAUL). Actual: *{ctx.aoi.description}*.
+1. **AOI** — cantón Cotacachi, límite oficial CONALI 2018 (códigos DPA del INEC); FAO GAUL solo si falta el shapefile. Actual: *{ctx.aoi.description}*.
 2. **Sentinel-2 L2A** (`COPERNICUS/S2_SR_HARMONIZED`) escalado a reflectancia (× 0,0001) con máscara
    de nubes por píxel ({_cloud_text(ctx.settings.sentinel2)}).
 3. **Composite anual** (mediana del año calendario completo) con NDVI, NDMI, MSAVI, BSI y número de
@@ -73,7 +73,7 @@ La app implementa el diseño mínimo propuesto (sección 6):
   páramo (≈ 3 000 m o más) los candidatos grandes pueden ser quemas: verificar antes de reportar.
 - Las ventanas pre/post de un evento pueden caer en estaciones distintas; parte del cambio
   puede ser estacional. Compare con el par anual sugerido.
-- Sin el shapefile oficial, el AOI es el de FAO GAUL 2025 (límite aproximado).
+- El límite oficial se simplifica a 5 m al cargarlo; sin el shapefile, el AOI es el de FAO GAUL 2025 (aproximado).
 - Sentinel-1 sin corrección del relieve; *layover*/sombra en laderas muy empinadas.
 - WorldCover es de 2021: coberturas posteriores pueden estar mal clasificadas.
 """

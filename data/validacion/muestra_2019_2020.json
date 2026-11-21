@@ -1,6 +1,6 @@
 {
-  "generado_utc": "2026-11-20T21:54:38+00:00",
-  "version_deslizamientos": "0.6.0",
+  "generado_utc": "2026-11-20T23:33:58+00:00",
+  "version_deslizamientos": "0.7.0",
   "version_earthengine_api": "1.7.53",
   "python": "3.13.14",
   "conjuntos_de_datos": {
@@ -76,9 +76,9 @@
   "diseno": {
     "pair_label": "2019→2020",
     "stratum_area_km2": {
-      "NONE": 1656.8164385839993,
-      "A_ONLY": 3.8935053188641713,
-      "BOTH": 5.61726696880194
+      "NONE": 1655.668062301371,
+      "A_ONLY": 2.969011316855277,
+      "BOTH": 5.534793239351639
     },
     "n_requested": {
       "BOTH": 60,

@@ -8,3 +8,5 @@ __pycache__/
 .streamlit/secrets.toml
 *.tmp
 resultados/precalculo/
+# Copia original entregada por el profesor; la versión usada está en data/aoi/
+Cotacachi/

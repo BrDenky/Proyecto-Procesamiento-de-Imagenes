@@ -60,45 +60,45 @@ id,lat,lon,estrato,pred_A,pred_B,particion,sngr_id,sngr_fecha,sngr_tipo,sngr_sec
 2019_2020-0059,0.280894,-78.587433,0,0,0,calibracion,42878,2020-04-19,DESLIZAMIENTO,"Nangulvi Bajo, vía Nagulvi - García Moreno.",7295,0,40855,2019-09-16,667,0,sin_registro
 2019_2020-0060,0.467436,-78.506753,0,0,0,prueba,42868,2020-02-15,DESLIZAMIENTO,"La Magdalena, vía Cuellaje - La Magdalena",7442,0,46204,2020-10-10,10291,0,sin_registro
 2019_2020-0061,0.222925,-79.001695,1,1,0,calibracion,37568,2019-04-05,DESLIZAMIENTO,"Chontal, vía Chontal Bajo – La Magdalena",27898,0,40779,2019-09-03,46615,0,sin_registro
-2019_2020-0062,0.269929,-78.922385,1,1,0,prueba,37568,2019-04-05,DESLIZAMIENTO,"Chontal, vía Chontal Bajo – La Magdalena",19382,0,40779,2019-09-03,37527,0,sin_registro
-2019_2020-0063,0.357503,-78.767544,1,1,0,prueba,37568,2019-04-05,DESLIZAMIENTO,"Chontal, vía Chontal Bajo – La Magdalena",13511,0,40768,2019-09-02,20267,0,sin_registro
-2019_2020-0064,0.258008,-79.00672,1,1,0,prueba,37568,2019-04-05,DESLIZAMIENTO,"Chontal, vía Chontal Bajo – La Magdalena",28507,0,40779,2019-09-03,46917,0,sin_registro
-2019_2020-0065,0.37606,-78.525547,1,1,0,prueba,37604,2019-12-13,DESLIZAMIENTO,"El Cristal, vía Peñaherrera- Cuellaje",1341,0,40812,2019-09-09,3894,0,sin_registro
-2019_2020-0066,0.312378,-78.327514,1,1,0,prueba,42897,2020-11-17,DESLIZAMIENTO,"Tabla Chupa, Cuicocha-Apuela",11550,0,40698,2019-08-23,1177,0,sin_registro
-2019_2020-0067,0.409548,-78.382068,1,1,0,calibracion,37567,2019-04-05,DESLIZAMIENTO,"Plaza Gutiérrez vía, Apuela - Plaza Gutiérrez",9218,0,40719,2019-08-26,2024,0,sin_registro
-2019_2020-0068,0.330845,-79.273027,1,1,0,calibracion,37568,2019-04-05,DESLIZAMIENTO,"Chontal, vía Chontal Bajo – La Magdalena",58953,0,40768,2019-09-02,76516,0,sin_registro
-2019_2020-0069,0.214594,-78.907845,1,1,0,calibracion,37568,2019-04-05,DESLIZAMIENTO,"Chontal, vía Chontal Bajo – La Magdalena",17597,0,40779,2019-09-03,36397,0,sin_registro
-2019_2020-0070,0.220107,-78.892487,1,1,0,calibracion,37568,2019-04-05,DESLIZAMIENTO,"Chontal, vía Chontal Bajo – La Magdalena",15823,0,40779,2019-09-03,34614,0,sin_registro
-2019_2020-0071,0.339227,-79.126971,1,1,0,prueba,37568,2019-04-05,DESLIZAMIENTO,"Chontal, vía Chontal Bajo – La Magdalena",43299,0,40768,2019-09-02,60254,0,sin_registro
-2019_2020-0072,0.320244,-79.160747,1,1,0,prueba,37568,2019-04-05,DESLIZAMIENTO,"Chontal, vía Chontal Bajo – La Magdalena",46468,0,40701,2019-08-23,64075,0,sin_registro
-2019_2020-0073,0.488598,-78.537003,1,1,0,prueba,42868,2020-02-15,DESLIZAMIENTO,"La Magdalena, vía Cuellaje - La Magdalena",9391,0,46204,2020-10-10,11715,0,sin_registro
-2019_2020-0074,0.330845,-79.272578,1,1,0,calibracion,37568,2019-04-05,DESLIZAMIENTO,"Chontal, vía Chontal Bajo – La Magdalena",58904,0,40768,2019-09-02,76466,0,sin_registro
-2019_2020-0075,0.538097,-78.454831,1,1,0,prueba,42868,2020-02-15,DESLIZAMIENTO,"La Magdalena, vía Cuellaje - La Magdalena",17018,0,46204,2020-10-10,1587,0,sin_registro
-2019_2020-0076,0.311466,-79.121227,1,1,0,prueba,37568,2019-04-05,DESLIZAMIENTO,"Chontal, vía Chontal Bajo – La Magdalena",41967,0,40701,2019-08-23,59692,0,sin_registro
-2019_2020-0077,0.320614,-79.206737,1,1,0,calibracion,37568,2019-04-05,DESLIZAMIENTO,"Chontal, vía Chontal Bajo – La Magdalena",51497,0,40701,2019-08-23,69189,0,sin_registro
-2019_2020-0078,0.542792,-78.442708,1,1,0,prueba,42868,2020-02-15,DESLIZAMIENTO,"La Magdalena, vía Cuellaje - La Magdalena",18154,0,46204,2020-10-10,1092,0,sin_registro
-2019_2020-0079,0.258069,-78.827103,1,1,0,prueba,37568,2019-04-05,DESLIZAMIENTO,"Chontal, vía Chontal Bajo – La Magdalena",8756,0,40779,2019-09-03,26954,0,sin_registro
-2019_2020-0080,0.226901,-78.984002,1,1,0,calibracion,37568,2019-04-05,DESLIZAMIENTO,"Chontal, vía Chontal Bajo – La Magdalena",25911,0,40779,2019-09-03,44612,0,sin_registro
-2019_2020-0081,0.277168,-78.955344,1,1,0,prueba,37568,2019-04-05,DESLIZAMIENTO,"Chontal, vía Chontal Bajo – La Magdalena",23133,0,40779,2019-09-03,41204,0,sin_registro
-2019_2020-0082,0.346439,-78.292405,1,1,0,prueba,42897,2020-11-17,DESLIZAMIENTO,"Tabla Chupa, Cuicocha-Apuela",15115,0,40820,2019-09-10,1140,0,sin_registro
-2019_2020-0083,0.515405,-78.441552,1,1,0,prueba,42868,2020-02-15,DESLIZAMIENTO,"La Magdalena, vía Cuellaje - La Magdalena",15738,0,46204,2020-10-10,1962,0,sin_registro
-2019_2020-0084,0.279785,-78.927053,1,1,0,prueba,37568,2019-04-05,DESLIZAMIENTO,"Chontal, vía Chontal Bajo – La Magdalena",20122,0,40779,2019-09-03,38068,0,sin_registro
-2019_2020-0085,0.238906,-78.85288,1,1,0,prueba,37568,2019-04-05,DESLIZAMIENTO,"Chontal, vía Chontal Bajo – La Magdalena",11308,0,40779,2019-09-03,29973,0,sin_registro
-2019_2020-0086,0.318702,-79.129669,1,1,0,prueba,37568,2019-04-05,DESLIZAMIENTO,"Chontal, vía Chontal Bajo – La Magdalena",43050,0,40701,2019-08-23,60620,0,sin_registro
-2019_2020-0087,0.219293,-78.893565,1,1,0,calibracion,37568,2019-04-05,DESLIZAMIENTO,"Chontal, vía Chontal Bajo – La Magdalena",15953,0,40779,2019-09-03,34746,0,sin_registro
-2019_2020-0088,0.328389,-79.19425,1,1,0,calibracion,37568,2019-04-05,DESLIZAMIENTO,"Chontal, vía Chontal Bajo – La Magdalena",50299,0,40768,2019-09-02,67774,0,sin_registro
-2019_2020-0089,0.266367,-78.279319,1,1,0,calibracion,42897,2020-11-17,DESLIZAMIENTO,"Tabla Chupa, Cuicocha-Apuela",18376,0,40645,2019-08-15,708,0,sin_registro
-2019_2020-0090,0.240171,-78.849018,1,1,0,prueba,37568,2019-04-05,DESLIZAMIENTO,"Chontal, vía Chontal Bajo – La Magdalena",10882,0,40779,2019-09-03,29531,0,sin_registro
-2019_2020-0091,0.325384,-79.081525,1,1,0,prueba,37568,2019-04-05,DESLIZAMIENTO,"Chontal, vía Chontal Bajo – La Magdalena",38019,0,40701,2019-08-23,55267,0,sin_registro
-2019_2020-0092,0.335267,-79.223082,1,1,0,calibracion,37568,2019-04-05,DESLIZAMIENTO,"Chontal, vía Chontal Bajo – La Magdalena",53594,0,40768,2019-09-02,70949,0,sin_registro
-2019_2020-0093,0.335447,-79.220298,1,1,0,calibracion,37568,2019-04-05,DESLIZAMIENTO,"Chontal, vía Chontal Bajo – La Magdalena",53295,0,40768,2019-09-02,70639,0,sin_registro
-2019_2020-0094,0.310189,-78.622355,1,1,0,calibracion,42878,2020-04-19,DESLIZAMIENTO,"Nangulvi Bajo, vía Nagulvi - García Moreno.",9014,0,40701,2019-08-23,4416,0,sin_registro
-2019_2020-0095,0.265509,-78.983726,1,1,0,calibracion,37568,2019-04-05,DESLIZAMIENTO,"Chontal, vía Chontal Bajo – La Magdalena",26048,0,40779,2019-09-03,44348,0,sin_registro
-2019_2020-0096,0.256799,-78.80573,1,1,0,calibracion,37568,2019-04-05,DESLIZAMIENTO,"Chontal, vía Chontal Bajo – La Magdalena",6447,0,40779,2019-09-03,24586,0,sin_registro
-2019_2020-0097,0.378142,-78.238267,1,1,0,prueba,42897,2020-11-17,DESLIZAMIENTO,"Tabla Chupa, Cuicocha-Apuela",21568,0,40590,2019-08-01,339,1,incendio
-2019_2020-0098,0.393964,-78.26169,1,1,0,prueba,42897,2020-11-17,DESLIZAMIENTO,"Tabla Chupa, Cuicocha-Apuela",19511,0,40775,2019-09-03,852,0,sin_registro
-2019_2020-0099,0.334995,-79.222094,1,1,0,calibracion,37568,2019-04-05,DESLIZAMIENTO,"Chontal, vía Chontal Bajo – La Magdalena",53480,0,40768,2019-09-02,70841,0,sin_registro
-2019_2020-0100,0.300793,-78.260191,1,1,0,calibracion,42897,2020-11-17,DESLIZAMIENTO,"Tabla Chupa, Cuicocha-Apuela",19130,0,46186,2020-09-16,608,0,sin_registro
+2019_2020-0062,0.258008,-79.00672,1,1,0,prueba,37568,2019-04-05,DESLIZAMIENTO,"Chontal, vía Chontal Bajo – La Magdalena",28507,0,40779,2019-09-03,46917,0,sin_registro
+2019_2020-0063,0.298986,-79.109733,1,1,0,prueba,37568,2019-04-05,DESLIZAMIENTO,"Chontal, vía Chontal Bajo – La Magdalena",40456,0,40701,2019-08-23,58459,0,sin_registro
+2019_2020-0064,0.409548,-78.382068,1,1,0,calibracion,37567,2019-04-05,DESLIZAMIENTO,"Plaza Gutiérrez vía, Apuela - Plaza Gutiérrez",9218,0,40719,2019-08-26,2024,0,sin_registro
+2019_2020-0065,0.330845,-79.273027,1,1,0,calibracion,37568,2019-04-05,DESLIZAMIENTO,"Chontal, vía Chontal Bajo – La Magdalena",58953,0,40768,2019-09-02,76516,0,sin_registro
+2019_2020-0066,0.214594,-78.907845,1,1,0,calibracion,37568,2019-04-05,DESLIZAMIENTO,"Chontal, vía Chontal Bajo – La Magdalena",17597,0,40779,2019-09-03,36397,0,sin_registro
+2019_2020-0067,0.320244,-79.160747,1,1,0,prueba,37568,2019-04-05,DESLIZAMIENTO,"Chontal, vía Chontal Bajo – La Magdalena",46468,0,40701,2019-08-23,64075,0,sin_registro
+2019_2020-0068,0.488598,-78.537003,1,1,0,prueba,42868,2020-02-15,DESLIZAMIENTO,"La Magdalena, vía Cuellaje - La Magdalena",9391,0,46204,2020-10-10,11715,0,sin_registro
+2019_2020-0069,0.330845,-79.272578,1,1,0,calibracion,37568,2019-04-05,DESLIZAMIENTO,"Chontal, vía Chontal Bajo – La Magdalena",58904,0,40768,2019-09-02,76466,0,sin_registro
+2019_2020-0070,0.226901,-78.984002,1,1,0,calibracion,37568,2019-04-05,DESLIZAMIENTO,"Chontal, vía Chontal Bajo – La Magdalena",25911,0,40779,2019-09-03,44612,0,sin_registro
+2019_2020-0071,0.515405,-78.441552,1,1,0,prueba,42868,2020-02-15,DESLIZAMIENTO,"La Magdalena, vía Cuellaje - La Magdalena",15738,0,46204,2020-10-10,1962,0,sin_registro
+2019_2020-0072,0.279785,-78.927053,1,1,0,prueba,37568,2019-04-05,DESLIZAMIENTO,"Chontal, vía Chontal Bajo – La Magdalena",20122,0,40779,2019-09-03,38068,0,sin_registro
+2019_2020-0073,0.328389,-79.19425,1,1,0,calibracion,37568,2019-04-05,DESLIZAMIENTO,"Chontal, vía Chontal Bajo – La Magdalena",50299,0,40768,2019-09-02,67774,0,sin_registro
+2019_2020-0074,0.266367,-78.279319,1,1,0,calibracion,42897,2020-11-17,DESLIZAMIENTO,"Tabla Chupa, Cuicocha-Apuela",18376,0,40645,2019-08-15,708,0,sin_registro
+2019_2020-0075,0.240171,-78.849018,1,1,0,prueba,37568,2019-04-05,DESLIZAMIENTO,"Chontal, vía Chontal Bajo – La Magdalena",10882,0,40779,2019-09-03,29531,0,sin_registro
+2019_2020-0076,0.325384,-79.081525,1,1,0,prueba,37568,2019-04-05,DESLIZAMIENTO,"Chontal, vía Chontal Bajo – La Magdalena",38019,0,40701,2019-08-23,55267,0,sin_registro
+2019_2020-0077,0.335267,-79.223082,1,1,0,calibracion,37568,2019-04-05,DESLIZAMIENTO,"Chontal, vía Chontal Bajo – La Magdalena",53594,0,40768,2019-09-02,70949,0,sin_registro
+2019_2020-0078,0.335447,-79.220298,1,1,0,calibracion,37568,2019-04-05,DESLIZAMIENTO,"Chontal, vía Chontal Bajo – La Magdalena",53295,0,40768,2019-09-02,70639,0,sin_registro
+2019_2020-0079,0.310189,-78.622355,1,1,0,calibracion,42878,2020-04-19,DESLIZAMIENTO,"Nangulvi Bajo, vía Nagulvi - García Moreno.",9014,0,40701,2019-08-23,4416,0,sin_registro
+2019_2020-0080,0.265509,-78.983726,1,1,0,calibracion,37568,2019-04-05,DESLIZAMIENTO,"Chontal, vía Chontal Bajo – La Magdalena",26048,0,40779,2019-09-03,44348,0,sin_registro
+2019_2020-0081,0.256799,-78.80573,1,1,0,calibracion,37568,2019-04-05,DESLIZAMIENTO,"Chontal, vía Chontal Bajo – La Magdalena",6447,0,40779,2019-09-03,24586,0,sin_registro
+2019_2020-0082,0.393964,-78.26169,1,1,0,prueba,42897,2020-11-17,DESLIZAMIENTO,"Tabla Chupa, Cuicocha-Apuela",19511,0,40775,2019-09-03,852,0,sin_registro
+2019_2020-0083,0.334995,-79.222094,1,1,0,calibracion,37568,2019-04-05,DESLIZAMIENTO,"Chontal, vía Chontal Bajo – La Magdalena",53480,0,40768,2019-09-02,70841,0,sin_registro
+2019_2020-0084,0.505867,-78.549477,1,1,0,calibracion,42868,2020-02-15,DESLIZAMIENTO,"La Magdalena, vía Cuellaje - La Magdalena",11491,0,46204,2020-10-10,12383,0,sin_registro
+2019_2020-0085,0.373625,-78.243744,1,1,0,prueba,42897,2020-11-17,DESLIZAMIENTO,"Tabla Chupa, Cuicocha-Apuela",20872,0,40749,2019-08-15,353,1,incendio
+2019_2020-0086,0.322103,-78.949588,1,1,0,prueba,37568,2019-04-05,DESLIZAMIENTO,"Chontal, vía Chontal Bajo – La Magdalena",23999,0,40701,2019-08-23,40595,0,sin_registro
+2019_2020-0087,0.315183,-79.173323,1,1,0,prueba,37568,2019-04-05,DESLIZAMIENTO,"Chontal, vía Chontal Bajo – La Magdalena",47734,0,40701,2019-08-23,65478,0,sin_registro
+2019_2020-0088,0.217766,-78.961191,1,1,0,prueba,37568,2019-04-05,DESLIZAMIENTO,"Chontal, vía Chontal Bajo – La Magdalena",23449,0,40779,2019-09-03,42212,0,sin_registro
+2019_2020-0089,0.335357,-79.222454,1,1,0,calibracion,37568,2019-04-05,DESLIZAMIENTO,"Chontal, vía Chontal Bajo – La Magdalena",53527,0,40768,2019-09-02,70879,0,sin_registro
+2019_2020-0090,0.503024,-78.445148,1,1,0,prueba,42868,2020-02-15,DESLIZAMIENTO,"La Magdalena, vía Cuellaje - La Magdalena",14421,0,46204,2020-10-10,3364,0,sin_registro
+2019_2020-0091,0.369555,-78.230909,1,1,0,prueba,42897,2020-11-17,DESLIZAMIENTO,"Tabla Chupa, Cuicocha-Apuela",22200,0,40753,2019-08-30,133,1,incendio
+2019_2020-0092,0.36081,-78.300121,1,1,0,calibracion,42897,2020-11-17,DESLIZAMIENTO,"Tabla Chupa, Cuicocha-Apuela",14449,0,40643,2019-08-15,1997,0,sin_registro
+2019_2020-0093,0.334905,-79.222454,1,1,0,calibracion,37568,2019-04-05,DESLIZAMIENTO,"Chontal, vía Chontal Bajo – La Magdalena",53517,0,40768,2019-09-02,70881,0,sin_registro
+2019_2020-0094,0.375351,-78.269955,1,1,0,prueba,42897,2020-11-17,DESLIZAMIENTO,"Tabla Chupa, Cuicocha-Apuela",18061,0,46211,2020-10-14,890,0,sin_registro
+2019_2020-0095,0.318002,-79.265573,1,1,0,calibracion,37568,2019-04-05,DESLIZAMIENTO,"Chontal, vía Chontal Bajo – La Magdalena",57898,0,40701,2019-08-23,75732,0,sin_registro
+2019_2020-0096,0.399768,-78.61443,1,1,0,calibracion,37604,2019-12-13,DESLIZAMIENTO,"El Cristal, vía Peñaherrera- Cuellaje",9096,0,40768,2019-09-02,5976,0,sin_registro
+2019_2020-0097,0.354838,-78.273372,1,1,0,calibracion,42897,2020-11-17,DESLIZAMIENTO,"Tabla Chupa, Cuicocha-Apuela",17303,0,46176,2020-09-07,298,1,incendio
+2019_2020-0098,0.339842,-78.635368,1,1,0,calibracion,42878,2020-04-19,DESLIZAMIENTO,"Nangulvi Bajo, vía Nagulvi - García Moreno.",10254,0,40768,2019-09-02,5804,0,sin_registro
+2019_2020-0099,0.237551,-78.858088,1,1,0,prueba,37568,2019-04-05,DESLIZAMIENTO,"Chontal, vía Chontal Bajo – La Magdalena",11885,0,40779,2019-09-03,30565,0,sin_registro
+2019_2020-0100,0.489863,-78.536643,1,1,0,prueba,42868,2020-02-15,DESLIZAMIENTO,"La Magdalena, vía Cuellaje - La Magdalena",9528,0,46204,2020-10-10,11620,0,sin_registro
 2019_2020-0101,0.278991,-78.563909,2,1,1,calibracion,42878,2020-04-19,DESLIZAMIENTO,"Nangulvi Bajo, vía Nagulvi - García Moreno.",6080,0,40855,2019-09-16,2055,0,sin_registro
 2019_2020-0102,0.540346,-78.431307,2,1,1,prueba,42868,2020-02-15,DESLIZAMIENTO,"La Magdalena, vía Cuellaje - La Magdalena",18638,0,40845,2019-09-14,606,0,sin_registro
 2019_2020-0103,0.256312,-78.611232,2,1,1,calibracion,42878,2020-04-19,DESLIZAMIENTO,"Nangulvi Bajo, vía Nagulvi - García Moreno.",11098,0,40779,2019-09-03,3203,0,sin_registro
@@ -147,15 +147,15 @@ id,lat,lon,estrato,pred_A,pred_B,particion,sngr_id,sngr_fecha,sngr_tipo,sngr_sec
 2019_2020-0146,0.404968,-78.473105,2,1,1,prueba,37567,2019-04-05,DESLIZAMIENTO,"Plaza Gutiérrez vía, Apuela - Plaza Gutiérrez",4792,0,40719,2019-08-26,8304,0,sin_registro
 2019_2020-0147,0.259655,-78.602881,2,1,1,calibracion,42878,2020-04-19,DESLIZAMIENTO,"Nangulvi Bajo, vía Nagulvi - García Moreno.",10205,0,40779,2019-09-03,2204,0,sin_registro
 2019_2020-0148,0.46789,-78.513397,2,1,1,prueba,42868,2020-02-15,DESLIZAMIENTO,"La Magdalena, vía Cuellaje - La Magdalena",7274,0,46204,2020-10-10,10791,0,sin_registro
-2019_2020-0149,0.520689,-78.544623,2,1,1,calibracion,42868,2020-02-15,DESLIZAMIENTO,"La Magdalena, vía Cuellaje - La Magdalena",13031,0,46204,2020-10-10,11551,0,sin_registro
-2019_2020-0150,0.273698,-78.76819,2,1,1,prueba,37568,2019-04-05,DESLIZAMIENTO,"Chontal, vía Chontal Bajo – La Magdalena",4487,0,40779,2019-09-03,20391,0,sin_registro
-2019_2020-0151,0.470149,-78.511331,2,1,1,prueba,42868,2020-02-15,DESLIZAMIENTO,"La Magdalena, vía Cuellaje - La Magdalena",7575,0,46204,2020-10-10,10452,0,sin_registro
-2019_2020-0152,0.402223,-78.368424,2,1,1,calibracion,42897,2020-11-17,DESLIZAMIENTO,"Tabla Chupa, Cuicocha-Apuela",9724,0,40838,2019-09-13,575,0,sin_registro
-2019_2020-0153,0.351075,-78.731985,2,1,1,prueba,37568,2019-04-05,DESLIZAMIENTO,"Chontal, vía Chontal Bajo – La Magdalena",12852,0,40768,2019-09-02,16315,0,sin_registro
-2019_2020-0154,0.400325,-78.366989,2,1,1,calibracion,42897,2020-11-17,DESLIZAMIENTO,"Tabla Chupa, Cuicocha-Apuela",9682,0,40838,2019-09-13,311,1,incendio
-2019_2020-0155,0.401409,-78.36645,2,1,1,calibracion,42897,2020-11-17,DESLIZAMIENTO,"Tabla Chupa, Cuicocha-Apuela",9810,0,40838,2019-09-13,390,1,incendio
-2019_2020-0156,0.285722,-78.768996,2,1,1,prueba,37568,2019-04-05,DESLIZAMIENTO,"Chontal, vía Chontal Bajo – La Magdalena",5757,0,40779,2019-09-03,20565,0,sin_registro
-2019_2020-0157,0.410902,-78.375963,2,1,1,prueba,37567,2019-04-05,DESLIZAMIENTO,"Plaza Gutiérrez vía, Apuela - Plaza Gutiérrez",9880,0,40838,2019-09-13,1853,0,sin_registro
-2019_2020-0158,0.310731,-78.619661,2,1,1,calibracion,42878,2020-04-19,DESLIZAMIENTO,"Nangulvi Bajo, vía Nagulvi - García Moreno.",8708,0,40701,2019-08-23,4112,0,sin_registro
-2019_2020-0159,0.415786,-78.388081,2,1,1,calibracion,37567,2019-04-05,DESLIZAMIENTO,"Plaza Gutiérrez vía, Apuela - Plaza Gutiérrez",9052,0,40719,2019-08-26,1236,0,sin_registro
-2019_2020-0160,0.309121,-78.696075,2,1,1,prueba,37568,2019-04-05,DESLIZAMIENTO,"Chontal, vía Chontal Bajo – La Magdalena",10085,0,40701,2019-08-23,12491,0,sin_registro
+2019_2020-0149,0.273698,-78.76819,2,1,1,prueba,37568,2019-04-05,DESLIZAMIENTO,"Chontal, vía Chontal Bajo – La Magdalena",4487,0,40779,2019-09-03,20391,0,sin_registro
+2019_2020-0150,0.470149,-78.511331,2,1,1,prueba,42868,2020-02-15,DESLIZAMIENTO,"La Magdalena, vía Cuellaje - La Magdalena",7575,0,46204,2020-10-10,10452,0,sin_registro
+2019_2020-0151,0.402223,-78.368424,2,1,1,calibracion,42897,2020-11-17,DESLIZAMIENTO,"Tabla Chupa, Cuicocha-Apuela",9724,0,40838,2019-09-13,575,0,sin_registro
+2019_2020-0152,0.351075,-78.731985,2,1,1,prueba,37568,2019-04-05,DESLIZAMIENTO,"Chontal, vía Chontal Bajo – La Magdalena",12852,0,40768,2019-09-02,16315,0,sin_registro
+2019_2020-0153,0.400325,-78.366989,2,1,1,calibracion,42897,2020-11-17,DESLIZAMIENTO,"Tabla Chupa, Cuicocha-Apuela",9682,0,40838,2019-09-13,311,1,incendio
+2019_2020-0154,0.401409,-78.36645,2,1,1,calibracion,42897,2020-11-17,DESLIZAMIENTO,"Tabla Chupa, Cuicocha-Apuela",9810,0,40838,2019-09-13,390,1,incendio
+2019_2020-0155,0.285722,-78.768996,2,1,1,prueba,37568,2019-04-05,DESLIZAMIENTO,"Chontal, vía Chontal Bajo – La Magdalena",5757,0,40779,2019-09-03,20565,0,sin_registro
+2019_2020-0156,0.410902,-78.375963,2,1,1,prueba,37567,2019-04-05,DESLIZAMIENTO,"Plaza Gutiérrez vía, Apuela - Plaza Gutiérrez",9880,0,40838,2019-09-13,1853,0,sin_registro
+2019_2020-0157,0.310731,-78.619661,2,1,1,calibracion,42878,2020-04-19,DESLIZAMIENTO,"Nangulvi Bajo, vía Nagulvi - García Moreno.",8708,0,40701,2019-08-23,4112,0,sin_registro
+2019_2020-0158,0.415786,-78.388081,2,1,1,calibracion,37567,2019-04-05,DESLIZAMIENTO,"Plaza Gutiérrez vía, Apuela - Plaza Gutiérrez",9052,0,40719,2019-08-26,1236,0,sin_registro
+2019_2020-0159,0.309121,-78.696075,2,1,1,prueba,37568,2019-04-05,DESLIZAMIENTO,"Chontal, vía Chontal Bajo – La Magdalena",10085,0,40701,2019-08-23,12491,0,sin_registro
+2019_2020-0160,0.318077,-78.722653,2,1,1,prueba,37568,2019-04-05,DESLIZAMIENTO,"Chontal, vía Chontal Bajo – La Magdalena",9547,0,40701,2019-08-23,15369,0,sin_registro

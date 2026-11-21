@@ -12,6 +12,7 @@ import ee
 
 from deslizamientos.config import AoiConfig
 from deslizamientos.domain.geometry import GeoJSON, geometry_of, looks_geographic
+from deslizamientos.gee.terrain import WORKING_CRS
 
 log = logging.getLogger(__name__)
 
@@ -39,15 +40,32 @@ class AoiSource:
         return ee.Geometry(geometry_of(self.geojson), "EPSG:4326", False)
 
 
-def from_shapefile(path: Path) -> AoiSource:
-    """Lee el shapefile (cualquier CRS) y lo reproyecta a EPSG:4326. Requiere geopandas."""
+# Simplificación del borde (m). El límite oficial CONALI tiene ~40 000 vértices (1,7 MB en cada
+# petición a Earth Engine); con 5 m (medio píxel de Sentinel-2) queda en ~5 500 vértices, el área
+# no cambia (1864,92 km²) y el borde se desplaza como máximo 5 m.
+SIMPLIFY_TOLERANCE_M = 5.0
+
+
+def from_shapefile(path: Path, tolerance_m: float = SIMPLIFY_TOLERANCE_M) -> AoiSource:
+    """Lee el shapefile (cualquier CRS), simplifica el borde y lo pasa a EPSG:4326.
+
+    Requiere geopandas. La simplificación se hace en una CRS métrica (UTM 17N) para que la
+    tolerancia esté en metros.
+    """
     import geopandas as gpd  # dependencia opcional
 
-    gdf = gpd.read_file(path).to_crs(epsg=4326)
+    gdf = gpd.read_file(path)
     if gdf.empty:
         raise ValueError(f"El shapefile {path} no contiene geometrías.")
-    geom = gdf.geometry.union_all() if len(gdf) > 1 else gdf.geometry.iloc[0]
-    return AoiSource(geom.__geo_interface__, f"Shapefile local: {path.name}")
+    if gdf.crs is None:
+        raise ValueError(f"El shapefile {path} no tiene sistema de coordenadas (.prj).")
+    metric = gdf.to_crs(WORKING_CRS)
+    geom = metric.geometry.union_all() if len(metric) > 1 else metric.geometry.iloc[0]
+    if tolerance_m > 0:
+        geom = geom.simplify(tolerance_m, preserve_topology=True)
+    geom = gpd.GeoSeries([geom], crs=WORKING_CRS).to_crs(epsg=4326).iloc[0]
+    detail = f", borde simplificado a {tolerance_m:g} m" if tolerance_m > 0 else ""
+    return AoiSource(geom.__geo_interface__, f"Shapefile local: {path.name}{detail}")
 
 
 def from_geojson(geojson: GeoJSON, name: str = "GeoJSON") -> AoiSource:
