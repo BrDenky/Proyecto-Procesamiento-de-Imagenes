@@ -1,0 +1,12 @@
+conjunto,n,% Muy baja,% Baja,% Media,% Alta,% Muy alta,% Alta+Muy alta,veces vs área (Alta+Muy alta)
+Área del cantón (km²),1886.4,0.7,9.0,22.9,47.0,20.5,67.5,1.0
+Eventos SNGR movimientos en masa 2010–2023,91.0,0.0,2.2,15.4,36.3,46.2,82.4,1.22
+Incendios forestales SNGR (comparación),342.0,0.0,4.1,53.2,34.5,8.2,42.7,0.63
+"Candidatos variante A, todos los pares (km², por área)",67.4,1.9,15.5,27.9,37.9,16.8,54.7,0.81
+"Candidatos variante B, todos los pares (km², por área)",44.0,1.0,6.8,22.1,46.6,23.5,70.1,1.04
+  B 2019→2020 (2000 polígonos),8.1,0.2,8.4,14.3,54.4,22.8,77.2,1.14
+  B 2020→2021 (2000 polígonos),7.1,0.7,4.7,14.3,55.1,25.2,80.3,1.19
+  B 2021→2022 (2000 polígonos),4.8,0.4,5.4,14.0,54.6,25.6,80.2,1.19
+  B 2022→2023 (2000 polígonos),7.1,0.0,2.5,25.2,42.3,30.1,72.3,1.07
+  B 2023→2024 (2000 polígonos),6.8,0.2,5.2,18.5,49.9,26.3,76.2,1.13
+  B 2024→2025 (2000 polígonos),10.0,3.5,12.1,38.0,31.3,15.1,46.4,0.69
