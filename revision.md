@@ -718,9 +718,11 @@ Con los atributos de la fase 0, cada regla se evalúa en segundos sin Earth Engi
 - [ ] Probabilidad por polígono en el inventario y en el mapa "Modelo vs SNGR".
 
 ### Fase 4 · Evaluación final limpia (3–4 días)
-- [ ] Congelar el método v2 (`git tag v2.0`).
-- [ ] Sortear y etiquetar la **muestra de confirmación** (≥ 80 puntos) estratificada con v2,
-      más ≥ 100 puntos extra del estrato "ninguna" para estabilizar la exhaustividad (§6.6).
+- [x] Congelar el método v2 (`git tag v2.0`).
+- [x] Sortear la **muestra de confirmación** estratificada con B2: 40 A∩B + 20 solo A + 120
+      "ninguna" = 180 puntos (`data/validacion/muestra_confirmacion_v2_2019_2020.csv`, semilla
+      2026), excluyendo todo punto a menos de 100 m de la muestra v1 (§6.6).
+- [ ] Etiquetarla en la pestaña Validación (selector "Muestra de confirmación v2").
 - [ ] Segunda revisión (32 puntos) y kappa.
 - [ ] Reporte final: v1 frente a v2 con IC pareados, exhaustividad SNGR con controles,
       desagregación por pendiente y causa.

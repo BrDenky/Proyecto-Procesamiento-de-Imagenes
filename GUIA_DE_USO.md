@@ -217,10 +217,14 @@ Cómo leer las métricas:
 **Para Fase 4 (confirmación independiente con B2 y segundo intérprete):**
 
 ```
-.venv\Scripts\deslizamientos muestra --desde 2019 --hasta 2020 --variante B2 --prefijo muestra_confirmacion_v2 --n-ninguna 160
+.venv\Scripts\deslizamientos muestra --desde 2019 --hasta 2020 --variante B2 --prefijo muestra_confirmacion_v2 --n-ab 40 --n-a 20 --n-ninguna 120 --semilla 2026 --excluir data/validacion/muestra_2019_2020.csv --distancia-min 100
 ```
 
-Luego etiquete los puntos en **Validación** y utilice *Segunda revisión* para descargar el 20 % estratificado, que deberá etiquetar una segunda persona (`interprete_2`) sin ver las respuestas previas para medir el **kappa de Cohen**.
+(Ya sorteada: `data/validacion/muestra_confirmacion_v2_2019_2020.csv`, 180 puntos. `--excluir`
+evita repetir terreno de la muestra v1, que se usó para calibrar B2.)
+
+Luego, en **Validación**, elija *Muestra de confirmación v2* en el selector **Muestra**,
+etiquete los puntos y utilice *Segunda revisión* para descargar el 20 % estratificado, que deberá etiquetar una segunda persona (`interprete_2`) sin ver las respuestas previas para medir el **kappa de Cohen**.
 
 ## 8. Dónde quedan los archivos
 
