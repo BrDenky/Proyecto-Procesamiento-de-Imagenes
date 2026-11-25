@@ -279,3 +279,31 @@ def test_precompute_covers_normal_mode_without_new_files():
     after_files = sorted(str(p) for p in pre_dir.rglob("*") if p.is_file())
     assert after_files == before_files
     assert elapsed <= 30.0
+
+
+def test_sample_selector_opens_confirmation_sample(monkeypatch, tmp_path):
+    from deslizamientos.app.views import validation as val_view
+
+    _fake_services(monkeypatch)
+    val_dir = tmp_path / "validacion"
+    val_dir.mkdir()
+    for stem in ("muestra_2019_2020", "muestra_confirmacion_v2_2019_2020"):
+        for ext in (".csv", ".json"):
+            src = PROJECT_ROOT / "data" / "validacion" / f"{stem}{ext}"
+            if not src.exists():
+                pytest.skip("Muestra de confirmación v2 aún no sorteada.")
+            shutil.copy(src, val_dir / f"{stem}{ext}")
+    monkeypatch.setattr(val_view, "VALIDATION_DIR", val_dir)
+
+    at = AppTest.from_file(str(PROJECT_ROOT / "app.py"), default_timeout=60)
+    at.run()
+    assert not at.exception
+    selector = next(s for s in at.selectbox if s.key == val_view.SAMPLE_KEY)
+    assert selector.value == "muestra"
+    assert len(selector.options) == 2
+    selector.set_value("muestra_confirmacion_v2")
+    at.run()
+    assert not at.exception
+    # Muestra B2 con el método B2 vigente: candado en verde, aunque la app muestre B.
+    assert any("Método congelado" in s.value for s in at.success)
+    assert any(" de 180 puntos etiquetados" in p.proto.text for p in at.get("progress"))
