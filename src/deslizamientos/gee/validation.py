@@ -8,19 +8,25 @@ los resultados al cliente.
 from __future__ import annotations
 
 import math
-from collections.abc import Mapping
+from collections.abc import Mapping, Sequence
+from dataclasses import replace
 from typing import Any
 
 import ee
 
+from deslizamientos.domain.iige import IigeSusceptibility
+from deslizamientos.domain.quality import YearPair
 from deslizamientos.domain.validation import (
-    ATTRIBUTES,
+    BASE_ATTRIBUTES,
+    EXTRA_ATTRIBUTES,
     Stratum,
     ValidationSample,
     assign_split,
     spatial_block,
 )
-from deslizamientos.gee.detection import ChangeResult
+from deslizamientos.gee import confounders as confounders_mod
+from deslizamientos.gee import terrain as terrain_mod
+from deslizamientos.gee.detection import ChangeResult, recurrence
 from deslizamientos.gee.terrain import WORKING_CRS, Terrain
 
 MAX_PIXELS = 1e10
@@ -57,12 +63,90 @@ def stratum_areas(
 def _attributes_image(change: ChangeResult, terrain: Terrain, confounders: ee.Image) -> ee.Image:
     return ee.Image.cat(
         change.score.unmask(0).rename("score"),
-        change.deltas,  # dNDVI, dNDMI, dMSAVI, dBSI
+        change.deltas.select(["dNDVI", "dNDMI", "dMSAVI", "dBSI"]),
         change.ndvi_pre,
         terrain.slope,
         terrain.elevation,
         confounders.select(["landcover", "burned", "forest_loss"]),
     )
+
+
+def enrich_samples(
+    analysis: Any,
+    pair: YearPair,
+    series: Sequence[YearPair],
+    samples: Sequence[ValidationSample],
+    scale: int = 10,
+) -> list[ValidationSample]:
+    """Muestrea en una sola petición GEE los atributos de Fase 0 sobre los puntos existentes."""
+    if not samples:
+        return []
+    change = analysis.pair_change(pair)
+    all_changes = [analysis.pair_change(p) for p in series] if series else [change]
+    rec_a = recurrence([c.mask_a for c in all_changes]).unmask(0).rename("recurrence_a")
+    rec_b = recurrence([c.score for c in all_changes]).unmask(0).rename("recurrence_b")
+    recovery = (
+        change.recovery
+        if change.recovery is not None
+        else ee.Image.constant(0).toFloat().updateMask(ee.Image(0)).rename("recovery")
+    )
+    dw_pre = confounders_mod.dynamic_world_probs(
+        analysis.aoi, f"{pair.year_from}-01-01", f"{pair.year_from + 1}-01-01", prefix="dw_pre"
+    ).select(["dw_pre_crops"], ["dw_crops_pre"])
+    dw_pair = confounders_mod.dynamic_world_probs(
+        analysis.aoi, f"{pair.year_from}-01-01", f"{pair.year_to + 1}-01-01", prefix="dw_pair"
+    ).select(
+        ["dw_pair_crops", "dw_pair_grass", "dw_pair_bare"],
+        ["dw_crops_pair", "dw_grass_pair", "dw_bare_pair"],
+    )
+
+    image = ee.Image.cat(
+        terrain_mod.slope_p90(analysis.terrain.slope, 30),
+        terrain_mod.slope_max(analysis.terrain.slope, 30),
+        terrain_mod.hand(analysis.aoi),
+        confounders_mod.jrc_water_occurrence(),
+        confounders_mod.jrc_water_mask(20),
+        confounders_mod.jrc_water_mask(30),
+        dw_pre,
+        dw_pair,
+        change.d_nbr,
+        change.rd_ndvi,
+        rec_a,
+        rec_b,
+        recovery,
+        terrain_mod.curvature(analysis.terrain.elevation),
+        terrain_mod.tpi(analysis.terrain.elevation, 90),
+    )
+
+    fc = ee.FeatureCollection(
+        [ee.Feature(ee.Geometry.Point([s.lon, s.lat]), {"sid": s.id}) for s in samples]
+    )
+    feats = image.reduceRegions(
+        collection=fc,
+        reducer=ee.Reducer.first(),
+        scale=scale,
+        crs=WORKING_CRS,
+        tileScale=4,
+    ).getInfo()["features"]
+    by_id = {f["properties"]["sid"]: f["properties"] for f in feats}
+
+    try:
+        iige = IigeSusceptibility.load()
+        iige_classes = iige.classes_at([(s.lat, s.lon) for s in samples])
+    except FileNotFoundError:
+        iige_classes = [None] * len(samples)
+
+    enriched: list[ValidationSample] = []
+    for sample, iige_cls in zip(samples, iige_classes, strict=True):
+        props = by_id.get(sample.id, {})
+        attrs = dict(sample.attrs)
+        for key in EXTRA_ATTRIBUTES:
+            if key == "iige_class":
+                attrs[key] = float(iige_cls) if iige_cls is not None else attrs.get(key)
+            elif key in props:
+                attrs[key] = props[key]
+        enriched.append(replace(sample, attrs=attrs))
+    return enriched
 
 
 def stratified_sample(
@@ -111,7 +195,7 @@ def stratified_sample(
                 lat=lat,
                 lon=lon,
                 stratum=Stratum(int(props["stratum"])),
-                attrs={a: props.get(a) for a in ATTRIBUTES},
+                attrs={a: props.get(a) for a in BASE_ATTRIBUTES},
                 block=block,
                 split=assign_split(block, test_fraction, seed),
             )

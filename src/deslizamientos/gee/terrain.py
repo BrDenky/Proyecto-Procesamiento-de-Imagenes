@@ -7,6 +7,7 @@ from dataclasses import dataclass
 import ee
 
 DEM_COLLECTION = "COPERNICUS/DEM/GLO30_2024_1"
+MERIT_HYDRO = "MERIT/Hydro/v1_0_1"
 WORKING_CRS = "EPSG:32617"  # UTM 17N, CRS métrica del shapefile original
 DEM_SCALE_M = 30
 
@@ -40,3 +41,31 @@ def terrain(aoi: ee.Geometry) -> Terrain:
         aspect=ee.Terrain.aspect(dem).rename("aspect").clip(aoi),
         hillshade=ee.Terrain.hillshade(dem).rename("hillshade").clip(aoi),
     )
+
+
+def hand(aoi: ee.Geometry) -> ee.Image:
+    """Altura sobre el drenaje más cercano (HAND, m) de MERIT Hydro."""
+    return ee.Image(MERIT_HYDRO).select("hnd").rename("hand").clip(aoi)
+
+
+def slope_p90(slope: ee.Image, radius_m: float = 30) -> ee.Image:
+    """Percentil 90 de la pendiente en un radio circular de ``radius_m`` m."""
+    return (
+        slope.reduceNeighborhood(ee.Reducer.percentile([90]), ee.Kernel.circle(radius_m, "meters"))
+        .rename("slope_p90_30m")
+    )
+
+
+def slope_max(slope: ee.Image, radius_m: float = 30) -> ee.Image:
+    """Pendiente máxima en un radio circular de ``radius_m`` m."""
+    return slope.focalMax(radius_m, "circle", "meters").rename("slope_max_30m")
+
+
+def tpi(elevation: ee.Image, radius_m: float = 90) -> ee.Image:
+    """Índice de Posición Topográfica: elevación menos la media en ``radius_m`` m."""
+    return elevation.subtract(elevation.focalMean(radius_m, "circle", "meters")).rename("tpi")
+
+
+def curvature(elevation: ee.Image) -> ee.Image:
+    """Aproximación laplaciana de la curvatura del terreno (1/m)."""
+    return elevation.convolve(ee.Kernel.laplacian8()).divide(DEM_SCALE_M**2).rename("curvature")

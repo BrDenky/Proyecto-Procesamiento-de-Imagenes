@@ -6,12 +6,13 @@ exactamente los mismos objetos de Earth Engine con los mismos parámetros.
 
 from __future__ import annotations
 
+from dataclasses import replace
 from datetime import date
 from functools import cached_property
 
 import ee
 
-from deslizamientos.config import Settings
+from deslizamientos.config import DetectionConfig, Settings
 from deslizamientos.domain.events import EventWindows, KnownEvent
 from deslizamientos.domain.quality import YearPair
 from deslizamientos.gee import confounders, detection, landcover, sentinel1, sentinel2
@@ -24,6 +25,7 @@ class Analysis:
         self.settings = settings
         self.aoi_source = aoi
         self._annual: dict[int, ee.Image] = {}
+        self._annual_b2: dict[int, ee.Image] = {}
 
     @cached_property
     def aoi(self) -> ee.Geometry:
@@ -37,12 +39,42 @@ class Analysis:
     def allowed(self) -> ee.Image:
         return landcover.allowed_mask(self.settings.deteccion)
 
+    @cached_property
+    def allowed_b2(self) -> ee.Image:
+        b2 = self.settings.variante_b2
+        cfg = DetectionConfig(
+            exclude_water=b2.exclude_water,
+            exclude_builtup=b2.exclude_builtup,
+            exclude_cropland=b2.exclude_cropland,
+        )
+        return landcover.allowed_mask(cfg)
+
     def annual(self, year: int) -> ee.Image:
         if year not in self._annual:
             self._annual[year] = sentinel2.annual_composite(self.aoi, year, self.settings.sentinel2)
         return self._annual[year]
 
-    def pair_change(self, pair: YearPair) -> detection.ChangeResult:
+    def annual_b2(self, year: int) -> ee.Image:
+        b2 = self.settings.variante_b2
+        s2_b2 = replace(
+            self.settings.sentinel2, cs_threshold=b2.cs_threshold, composite=b2.composite
+        )
+        if s2_b2 == self.settings.sentinel2:
+            return self.annual(year)
+        if year not in self._annual_b2:
+            self._annual_b2[year] = sentinel2.annual_composite(self.aoi, year, s2_b2)
+        return self._annual_b2[year]
+
+    def pair_dw_crops(self, pair: YearPair) -> ee.Image:
+        start, end = self.pair_period(pair)
+        return confounders.dynamic_world_probs(self.aoi, start, end, prefix="dw_pair").select(
+            ["dw_pair_crops"], ["dw_crops_pair"]
+        )
+
+    def pair_change(self, pair: YearPair, variant: str | None = None) -> detection.ChangeResult:
+        mode = variant or self.settings.deteccion.variant_mode
+        if mode == "B2":
+            return self.pair_change_b2(pair)
         after = self.annual(pair.persistence_year) if pair.persistence_year else None
         return detection.detect_change(
             pre=self.annual(pair.year_from),
@@ -54,6 +86,51 @@ class Analysis:
             after=after,
             burned=self.pair_burned(pair),
             region=self.aoi,
+        )
+
+    def pair_change_b2(self, pair: YearPair) -> detection.ChangeResult:
+        b2 = self.settings.variante_b2
+        after = self.annual_b2(pair.persistence_year) if pair.persistence_year else None
+        jrc_water = (
+            confounders.jrc_water_mask(b2.jrc_water_margin_m)
+            if b2.jrc_water_margin_m >= 0
+            else None
+        )
+        dw_crops = self.pair_dw_crops(pair) if b2.dw_crops_max < 1.0 else None
+        hand = terrain_mod.hand(self.aoi) if b2.hand_min_m > 0 else None
+        return detection.detect_change_b2(
+            pre=self.annual_b2(pair.year_from),
+            post=self.annual_b2(pair.year_to),
+            terrain_obj=self.terrain,
+            allowed=self.allowed_b2,
+            cfg=b2,
+            after=after,
+            burned=self.pair_burned(pair),
+            region=self.aoi,
+            jrc_water=jrc_water,
+            dw_crops=dw_crops,
+            hand=hand,
+        )
+
+    def pair_polygon_extras(self, pair: YearPair, change: detection.ChangeResult | None = None) -> ee.Image:
+        """Bandas adicionales por polígono para puntuación de forma y modelo ML (Fase 3)."""
+        ch = change or self.pair_change(pair)
+        rec = (
+            ch.recovery
+            if ch.recovery is not None
+            else ee.Image.constant(0).toFloat().updateMask(ee.Image(0)).rename("recovery")
+        )
+        return ee.Image.cat(
+            ch.ndvi_pre,
+            ch.deltas.select(["dNDMI", "dMSAVI", "dNBR", "rdNDVI"]),
+            terrain_mod.slope_p90(self.terrain.slope, 30),
+            self.terrain.aspect,
+            terrain_mod.hand(self.aoi),
+            confounders.jrc_water_occurrence(),
+            self.pair_dw_crops(pair),
+            terrain_mod.curvature(self.terrain.elevation),
+            terrain_mod.tpi(self.terrain.elevation, 90),
+            rec.rename("recovery"),
         )
 
     # --- Factores de confusión ----------------------------------------------------------

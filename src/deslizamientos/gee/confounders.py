@@ -21,9 +21,12 @@ from __future__ import annotations
 import ee
 
 from deslizamientos.gee.landcover import WORLDCOVER
+from deslizamientos.gee.terrain import WORKING_CRS
 
 MODIS_BURNED = "MODIS/061/MCD64A1"
 HANSEN_GFC = "UMD/hansen/global_forest_change_2025_v1_13"
+JRC_GSW = "JRC/GSW1_4/GlobalSurfaceWater"
+DYNAMIC_WORLD = "GOOGLE/DYNAMICWORLD/V1"
 
 
 def burned(start: str, end: str) -> ee.Image:
@@ -55,3 +58,28 @@ def forest_loss(year_from: int, year_to: int) -> ee.Image:
 def landcover_class() -> ee.Image:
     """Clase ESA WorldCover 2021 (10 = árboles, 20 = arbustos, 30 = pastizal, 40 = cultivo...)."""
     return ee.ImageCollection(WORLDCOVER).first().select("Map").rename("landcover")
+
+
+def jrc_water_occurrence() -> ee.Image:
+    """Ocurrencia histórica de agua superficial JRC (0–100 %, desenmascarada con 0)."""
+    return ee.Image(JRC_GSW).select("occurrence").unmask(0).rename("jrc_occ").toFloat()
+
+
+def jrc_water_mask(margin_m: float = 0) -> ee.Image:
+    """Máscara 1/0 de agua JRC (occurrence > 0) dilatada ``margin_m`` metros."""
+    water = ee.Image(JRC_GSW).select("occurrence").unmask(0).gt(0)
+    if margin_m > 0:
+        water = water.reproject(crs=WORKING_CRS, scale=10).focalMax(margin_m, "circle", "meters")
+    return water.unmask(0).rename(f"jrc_water_{int(margin_m)}m").toUint8()
+
+
+def dynamic_world_probs(
+    aoi: ee.Geometry, start: str, end: str, prefix: str = "dw"
+) -> ee.Image:
+    """Probabilidad media de ``crops``, ``grass`` y ``bare`` en Dynamic World (10 m)."""
+    bands = ["crops", "grass", "bare"]
+    names = [f"{prefix}_{b}" for b in bands]
+    fallback = ee.Image.constant([0.0, 0.0, 0.0]).rename(bands).toFloat().updateMask(ee.Image(0))
+    col = ee.ImageCollection(DYNAMIC_WORLD).filterBounds(aoi).filterDate(start, end).select(bands)
+    safe = col.map(lambda img: ee.Image(img).toFloat()).merge(ee.ImageCollection([fallback]))
+    return safe.mean().rename(names).toFloat()

@@ -15,7 +15,20 @@ proyecto (`Literature Review (1).pdf`, sección 6; `Presentation (1).pptx`, diap
 | `data/validacion/` | Muestra de validación 2019→2020 (CSV para etiquetar, KML para Google Earth Pro, JSON de trazabilidad) |
 | `resultados/` | Tablas, inventarios y auditorías generados |
 
-## Estado del avance v0.3 (11 de noviembre de 2026)
+## Estado actual v2.0 (metodología revisada y evaluada)
+
+Tras etiquetar la muestra `data/validacion/muestra_2019_2020.csv` (160 puntos, 14 deslizamientos confirmados, 24 inciertos) y ejecutar experimentos con control estricto de fuga de datos (Fases 0–3 en `resultados/experimentos/registro.csv`, sin ajustar parámetros con `prueba`):
+
+- **Interfaz simplificada (Fase 0b):** modo normal en 5 pestañas (`Resumen`, `Detección`, `Validación`, `Contraste SNGR`, `Datos y método`), ficha metodológica de solo lectura con candado 🔒/⚠️ y herramientas avanzadas opcionales (`+ Eventos conocidos`, `Radar Sentinel-1`).
+- **Variante contextual `B2` (`[variante_b2]` en `config.toml`):** compuesto `mediana`, Cloud Score+ ≥ 0,70 (`min_obs = 3`), pendiente P90 30 m > 17°, NDVI previo > 0,55, exclusión de agua JRC (margen 20 m), cultivos Dynamic World ≤ 0,30, quemas MODIS + `dNBR > 0,15` (≥ 2 600 m), unidad mínima de 8 píxeles y `ΔBSI ≥ 0,15`. En `config.toml` se conserva `variant_mode = "B"` como defecto reproducible de v1 (cambiando a `"B2"` o usando `--variante B2` en CLI se activa `B2`).
+- **Desempeño medido en la partición independiente `prueba` (`56` etiquetados, `5` deslizamientos):**
+  - Línea base `V1-B`: `4 TP`, `15 FP`, precisión ponderada **P = 0,2105**, F1 = **0,3364**.
+  - Variante `B2` congelada (`FINAL-B2-prueba`): `4 TP`, `8 FP`, **P = 0,3333** (`IC95 % [0,081, 0,613]`), **F1 = 0,4690** (`+0,1327` vs v1), retención **4/4 (100 %)**. En los 136 puntos etiquetados (`todas`): `11 TP`, `14 FP`, **P = 0,4385** (McNemar vs `V1-B`: `p = 4,18 × 10⁻⁷`).
+  - Serie 2019–2025: `B2` reduce el área candidata entre **29,3 % y 78,7 %** frente a `B v1` (`1,415 km²` vs `5,535 km²` en 2019→2020) manteniendo razón de detección SNGR sobre el cantón de **×2,13 a ×3,10** (`p ≤ 0,068`).
+- **Modelo probabilístico ML (`resultados/modelo_probabilidad.pkl`):** `HistGradientBoosting` sobre 24 variables (espectro, terreno, contexto, IIGE y métricas geométricas de forma en `domain/shapes.py`). Logró `AP = 0,4794` (`P@10 = 0,600`) en validación cruzada espacial sobre `calibracion`, pero su corte binario fijo (`0,546`) no generalizó en bloques no vistos (`0 TP, 0 FP` en `prueba`); por ello `B2` es el detector binario vigente y `prob_deslizamiento` se muestra como puntaje continuo experimental para ordenamiento en `Detección` y `Contraste SNGR`.
+- **Reporte completo y trazabilidad:** ver [`resultados/experimentos/reporte_v1_vs_v2.md`](resultados/experimentos/reporte_v1_vs_v2.md), [`resultados/experimentos/resumen_fase3.md`](resultados/experimentos/resumen_fase3.md) y [`resultados/experimentos/registro.csv`](resultados/experimentos/registro.csv).
+
+### Avance anterior v0.3 (11 de noviembre de 2026)
 
 **Pregunta del proyecto (revisión, sección 6.1):** ¿qué desempeño tienen los métodos de detección
 por cambio espectral al identificar y delimitar deslizamientos en Cotacachi bajo nubosidad y
@@ -259,6 +272,16 @@ deslizamientos auditoria --anio 2020
 
 ```bash
 deslizamientos muestra --desde 2019 --hasta 2020
+```
+
+Generación de muestra de confirmación independiente con `B2` y enriquecimiento de atributos (Fase 4):
+
+```bash
+deslizamientos muestra --desde 2019 --hasta 2020 --variante B2 --prefijo muestra_confirmacion_v2 --n-ninguna 160
+```
+
+```bash
+deslizamientos enriquecer --muestra data/validacion/muestra_2019_2020.csv --desde 2019 --hasta 2020
 ```
 
 ```bash

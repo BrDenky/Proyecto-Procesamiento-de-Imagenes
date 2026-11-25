@@ -12,7 +12,7 @@ Reglas:
 
 from __future__ import annotations
 
-from dataclasses import fields
+from dataclasses import fields, replace
 from datetime import date
 from typing import Any
 
@@ -115,16 +115,29 @@ def year_layers(settings: Settings, aoi_key: str, year: int) -> list[maps.TileLa
 _PAIR_SECTIONS = ("sentinel2", "calidad", "deteccion")
 
 
+def _pair_settings(settings: Settings, variant_override: str | None = None) -> Settings:
+    if variant_override == "B2" and settings.deteccion.variant_mode != "B2":
+        settings = replace(settings, deteccion=replace(settings.deteccion, variant_mode="B2"))
+    if settings.deteccion.variant_mode == "B2":
+        return _only(settings, *_PAIR_SECTIONS, "variante_b2")
+    return _only(settings, *_PAIR_SECTIONS)
+
+
 @st.cache_data(show_spinner=False, ttl=CACHE_TTL_S)
 @store.disk_cached("estadisticas_par")
 def _pair_stats(settings: Settings, aoi_key: str, pair: YearPair) -> PairStats:
     analysis = _analysis(settings, aoi_key)
     change = analysis.pair_change(pair)
-    return stats.change_stats(change, analysis.aoi, settings.deteccion.stats_scale, pair.label)
+    scale = (
+        settings.variante_b2.stats_scale
+        if settings.deteccion.variant_mode == "B2"
+        else settings.deteccion.stats_scale
+    )
+    return stats.change_stats(change, analysis.aoi, scale, pair.label)
 
 
 def pair_stats(settings: Settings, aoi_key: str, pair: YearPair) -> PairStats:
-    return _pair_stats(_only(settings, *_PAIR_SECTIONS), aoi_key, pair)
+    return _pair_stats(_pair_settings(settings), aoi_key, pair)
 
 
 @st.cache_data(show_spinner="Publicando capas del par…", ttl=TILE_TTL_S)
@@ -133,6 +146,11 @@ def _pair_layers(settings: Settings, aoi_key: str, pair: YearPair) -> list[maps.
     change = analysis.pair_change(pair)
     terrain = analysis.terrain
     y0, y1 = pair.year_from, pair.year_to
+    label_b = (
+        f"Variante B2 (candidatos v2) {pair.label}"
+        if settings.deteccion.variant_mode == "B2"
+        else f"Variante B (candidatos) {pair.label}"
+    )
     return [
         maps.ee_layer(terrain.hillshade, maps.VIS_HILLSHADE, "Sombreado (DEM)", shown=False),
         maps.ee_layer(terrain.slope, maps.VIS_SLOPE, "Pendiente (°)", shown=False, opacity=0.7),
@@ -158,12 +176,12 @@ def _pair_layers(settings: Settings, aoi_key: str, pair: YearPair) -> list[maps.
             shown=False,
             opacity=0.6,
         ),
-        maps.ee_layer(change.score, maps.VIS_SCORE, f"Variante B (candidatos) {pair.label}"),
+        maps.ee_layer(change.score, maps.VIS_SCORE, label_b),
     ]
 
 
 def pair_layers(settings: Settings, aoi_key: str, pair: YearPair) -> list[maps.TileLayerSpec]:
-    return _pair_layers(_only(settings, *_PAIR_SECTIONS), aoi_key, pair)
+    return _pair_layers(_pair_settings(settings), aoi_key, pair)
 
 
 @st.cache_data(show_spinner="Publicando capas de la serie completa…", ttl=TILE_TTL_S)
@@ -194,7 +212,7 @@ def _series_layers(
 def series_layers(
     settings: Settings, aoi_key: str, pairs: tuple[YearPair, ...]
 ) -> list[maps.TileLayerSpec]:
-    return _series_layers(_only(settings, *_PAIR_SECTIONS), aoi_key, pairs)
+    return _series_layers(_pair_settings(settings), aoi_key, pairs)
 
 
 @st.cache_data(show_spinner="Consultando la serie de NDVI en el punto…", ttl=CACHE_TTL_S)
@@ -228,8 +246,10 @@ def _candidate_features(
 
 
 def _polygons(analysis: Analysis, pair: YearPair, scale: int, min_area_m2: float, variant: str):
+    change = analysis.pair_change(pair, variant="B2" if variant == "B2" else None)
+    extra_bands = analysis.pair_polygon_extras(pair, change) if variant == "B2" else None
     return export.candidate_polygons(
-        analysis.pair_change(pair),
+        change,
         analysis.terrain,
         analysis.aoi,
         pair.label,
@@ -237,6 +257,7 @@ def _polygons(analysis: Analysis, pair: YearPair, scale: int, min_area_m2: float
         min_area_m2,
         confounders=analysis.pair_confounders(pair),
         variant=variant,
+        extra_bands=extra_bands,
     )
 
 
@@ -250,7 +271,7 @@ def candidate_features(
     variant: str = "B",
 ) -> dict[str, Any]:
     return _candidate_features(
-        _only(settings, *_PAIR_SECTIONS), aoi_key, pair, scale, min_area_m2, limit, variant
+        _pair_settings(settings, variant), aoi_key, pair, scale, min_area_m2, limit, variant
     )
 
 
@@ -263,17 +284,18 @@ def start_vector_export(
     folder: str,
     file_format: str,
 ) -> export.StartedTask:
-    analysis = _analysis(_only(settings, *_PAIR_SECTIONS), aoi_key)
-    fc = _polygons(analysis, pair, scale, min_area_m2, "B")
+    variant = "B2" if settings.deteccion.variant_mode == "B2" else "B"
+    analysis = _analysis(_pair_settings(settings), aoi_key)
+    fc = _polygons(analysis, pair, scale, min_area_m2, variant)
     return export.export_vectors_to_drive(
-        fc, f"deslizamientos_candidatos_{pair.year_from}_{pair.year_to}", folder, file_format
+        fc, f"deslizamientos_candidatos_{variant}_{pair.year_from}_{pair.year_to}", folder, file_format
     )
 
 
 def start_raster_export(
     settings: Settings, aoi_key: str, pair: YearPair, folder: str
 ) -> export.StartedTask:
-    analysis = _analysis(_only(settings, *_PAIR_SECTIONS), aoi_key)
+    analysis = _analysis(_pair_settings(settings), aoi_key)
     change = analysis.pair_change(pair)
     image = ee.Image.cat(change.score.unmask(0), change.mask_a.unmask(0), change.d_ndvi).toFloat()
     return export.export_raster_to_drive(
@@ -417,7 +439,7 @@ def _stratum_areas(settings: Settings, aoi_key: str, pair: YearPair) -> dict[Str
 
 
 def stratum_areas(settings: Settings, aoi_key: str, pair: YearPair) -> dict[Stratum, float]:
-    return _stratum_areas(_only(settings, *_PAIR_SECTIONS), aoi_key, pair)
+    return _stratum_areas(_pair_settings(settings), aoi_key, pair)
 
 
 def draw_sample(
@@ -430,7 +452,7 @@ def draw_sample(
     test_fraction: float,
 ) -> tuple[list[ValidationSample], SampleDesign]:
     """Muestra estratificada nueva (no se cachea: cada sorteo es una decisión explícita)."""
-    settings = _only(settings, *_PAIR_SECTIONS)
+    settings = _pair_settings(settings)
     analysis = _analysis(settings, aoi_key)
     samples = gee_validation.stratified_sample(
         analysis.pair_change(pair),
@@ -474,7 +496,7 @@ def thumbnails(
 def reference_iou(
     settings: Settings, aoi_key: str, pair: YearPair, reference_geojson: dict[str, Any]
 ) -> dict[str, Any]:
-    analysis = _analysis(_only(settings, *_PAIR_SECTIONS), aoi_key)
+    analysis = _analysis(_pair_settings(settings), aoi_key)
     return gee_validation.reference_iou(analysis.pair_change(pair), reference_geojson)
 
 
@@ -494,7 +516,7 @@ def sngr_event_hits(
     settings: Settings, aoi_key: str, pair: YearPair, events: tuple, buffer_m: float
 ) -> list[dict[str, Any]]:
     """Detección de A/B alrededor de cada evento SNGR del par (``events``: SngrRecord)."""
-    return _sngr_event_hits(_only(settings, *_PAIR_SECTIONS), aoi_key, pair, events, buffer_m)
+    return _sngr_event_hits(_pair_settings(settings), aoi_key, pair, events, buffer_m)
 
 
 @st.cache_data(show_spinner="Calculando círculos de control al azar…", ttl=CACHE_TTL_S)
@@ -531,7 +553,7 @@ def sngr_controls(
 ) -> dict[str, list[dict[str, Any]]]:
     """Círculos de control (azar en el cantón y anillo 1–3 km) para la línea base SNGR."""
     return _sngr_controls(
-        _only(settings, *_PAIR_SECTIONS), aoi_key, pair, events, nearby, n_azar, n_anillo, buffer_m
+        _pair_settings(settings), aoi_key, pair, events, nearby, n_azar, n_anillo, buffer_m
     )
 
 

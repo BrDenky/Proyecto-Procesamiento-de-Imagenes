@@ -50,10 +50,8 @@ from deslizamientos.domain.validation import (
 
 from .. import charts, services
 from ..context import AppContext
-from . import sngr_reference
 
 VALIDATION_DIR = PROJECT_ROOT / "data" / "validacion"
-STEPS = ("1 · Generar muestra", "2 · Etiquetar", "3 · Resultados", "4 · Referencia SNGR")
 LABEL_TEXT = {
     "deslizamiento": "Deslizamiento",
     "no_deslizamiento": "No es deslizamiento",
@@ -61,8 +59,52 @@ LABEL_TEXT = {
 }
 
 
+SAMPLE_KEY = "validation_sample"
+DEFAULT_PREFIX = "muestra"
+
+
+def _available_prefixes(pair: YearPair) -> list[str]:
+    """Muestras guardadas para el par: ``muestra`` (v1) y otras como ``muestra_confirmacion_v2``."""
+    suffix = f"_{pair.year_from}_{pair.year_to}"
+    found = {
+        p.stem.removesuffix(suffix)
+        for p in VALIDATION_DIR.glob(f"muestra*{suffix}.csv")
+        if p.stem.endswith(suffix)
+    }
+    return sorted(found | {DEFAULT_PREFIX}, key=lambda s: (s != DEFAULT_PREFIX, s))
+
+
+def _stem(pair: YearPair) -> str:
+    prefix = st.session_state.get(SAMPLE_KEY) or DEFAULT_PREFIX
+    return f"{prefix}_{pair.year_from}_{pair.year_to}"
+
+
+def _on_sample_change() -> None:
+    for key in ("label_current", "label_history", "label_cause_for"):
+        st.session_state.pop(key, None)
+
+
+def _sample_selector(pair: YearPair) -> None:
+    prefixes = _available_prefixes(pair)
+    if st.session_state.get(SAMPLE_KEY) not in prefixes:
+        st.session_state[SAMPLE_KEY] = DEFAULT_PREFIX
+    if len(prefixes) < 2:
+        return
+    names = {
+        DEFAULT_PREFIX: "Muestra v1 (calibración, 160 puntos)",
+        "muestra_confirmacion_v2": "Muestra de confirmación v2 (evaluación final)",
+    }
+    st.selectbox(
+        "Muestra",
+        prefixes,
+        format_func=lambda p: names.get(p, p),
+        key=SAMPLE_KEY,
+        on_change=_on_sample_change,
+    )
+
+
 def _paths(pair: YearPair) -> tuple[Path, Path]:
-    stem = f"muestra_{pair.year_from}_{pair.year_to}"
+    stem = _stem(pair)
     return VALIDATION_DIR / f"{stem}.csv", VALIDATION_DIR / f"{stem}.json"
 
 
@@ -92,24 +134,30 @@ def render(ctx: AppContext) -> None:
         return
 
     st.markdown(
-        "Responde la pregunta del proyecto: **¿qué tan bien detectan deslizamientos las variantes "
-        "en Cotacachi?** Se compara la **variante A** (solo cambio espectral) con la **variante B** "
-        "(cambio + filtros de pendiente, vegetación previa y cobertura) contra una **referencia "
-        "independiente**: puntos etiquetados por fotointerpretación o en campo."
+        "Responde la pregunta: **¿cuántos candidatos son deslizamientos reales?** "
+        "Se compara la **variante A** (solo cambio espectral) con la **variante B** "
+        "(cambio + filtros de contexto) contra puntos etiquetados por fotointerpretación."
     )
+    steps = (
+        ("Generar muestra", "Etiquetar", "Resultados")
+        if ctx.advanced_mode
+        else ("Etiquetar", "Resultados")
+    )
+    current_step = st.session_state.get("validation_step")
+    if current_step not in steps:
+        st.session_state["validation_step"] = "Etiquetar"
     step = st.radio(
-        "Paso", STEPS, horizontal=True, key="validation_step", label_visibility="collapsed"
+        "Paso", steps, horizontal=True, key="validation_step", label_visibility="collapsed"
     )
+    _sample_selector(pair)
     samples, design = _load(pair)
     _method_check(ctx, pair, samples)
-    if step == STEPS[0]:
+    if step == "Generar muestra":
         _step_sample(ctx, pair, samples)
-    elif step == STEPS[1]:
+    elif step == "Etiquetar":
         _step_label(ctx, pair, samples)
-    elif step == STEPS[2]:
-        _step_results(ctx, pair, samples, design)
     else:
-        sngr_reference.render(ctx, pair, samples)
+        _step_results(ctx, pair, samples, design)
 
 
 def _method_check(ctx: AppContext, pair: YearPair, samples: list[ValidationSample]) -> None:
@@ -182,9 +230,9 @@ def _step_sample(ctx: AppContext, pair: YearPair, existing: list[ValidationSampl
             f"Ya existe una muestra de {progress['total']} puntos con {progress['etiquetados']} "
             "etiquetados. Generar otra **reemplaza** el archivo."
         )
-        confirm = st.checkbox("Entiendo, reemplazar la muestra existente")
+        confirm = st.checkbox("Entiendo, reemplazar la muestra existente", key="val_confirm_replace")
 
-    if st.button("Generar muestra", type="primary", disabled=not confirm):
+    if st.button("Generar muestra", type="primary", disabled=not confirm, key="val_generate_sample_btn"):
         n = {Stratum.BOTH: int(n_both), Stratum.A_ONLY: int(n_a), Stratum.NONE: int(n_none)}
         with st.spinner("Sorteando puntos en Earth Engine (1–3 minutos)…"):
             samples, design = services.draw_sample(
@@ -205,7 +253,7 @@ def _step_sample(ctx: AppContext, pair: YearPair, existing: list[ValidationSampl
 
 
 def _downloads(pair: YearPair, samples: list[ValidationSample]) -> None:
-    stem = f"muestra_{pair.year_from}_{pair.year_to}"
+    stem = _stem(pair)
     d1, d2 = st.columns(2)
     d1.download_button(
         "Descargar CSV (para etiquetar en hoja de cálculo)",
@@ -226,7 +274,7 @@ def _downloads(pair: YearPair, samples: list[ValidationSample]) -> None:
 
 def _step_label(ctx: AppContext, pair: YearPair, samples: list[ValidationSample]) -> None:
     if not samples:
-        st.info("Primero genere una muestra en el paso 1.")
+        st.info("No hay muestra cargada. Active *Herramientas avanzadas* para generarla.")
         return
     _label_fragment(ctx, pair)
 
@@ -235,11 +283,11 @@ def _step_label(ctx: AppContext, pair: YearPair, samples: list[ValidationSample]
 def _label_fragment(ctx: AppContext, pair: YearPair) -> None:
     """Etiquetado rápido: un clic (o una tecla) guarda la etiqueta y pasa al siguiente punto.
 
-    Es un fragmento: los clics solo vuelven a ejecutar esta sección, no las 8 pestañas.
+    Es un fragmento: los clics solo vuelven a ejecutar esta sección, no todas las pestañas.
     """
     samples, _ = _load(pair)
     if not samples:
-        st.info("Primero genere una muestra en el paso 1.")
+        st.info("No hay muestra cargada. Active *Herramientas avanzadas* para generarla.")
         return
     progress = labeling_progress(samples)
     st.progress(
@@ -264,7 +312,7 @@ def _label_fragment(ctx: AppContext, pair: YearPair) -> None:
     ordered = sorted(samples, key=lambda s: hashlib.sha256(s.id.encode()).hexdigest())
     pool = [s for s in ordered if s.label is None] if only_pending else ordered
     if not pool:
-        st.success("¡Todos los puntos están etiquetados! Vea el paso 3.")
+        st.success("¡Todos los puntos están etiquetados! Revise el paso *Resultados*.")
         _downloads(pair, samples)
         _second_review(pair, samples)
         return
@@ -534,7 +582,7 @@ def _import_labels(pair: YearPair, samples: list[ValidationSample]) -> None:
 
 
 def _review_path(pair: YearPair) -> Path:
-    return VALIDATION_DIR / f"muestra_{pair.year_from}_{pair.year_to}_revision2.csv"
+    return VALIDATION_DIR / f"{_stem(pair)}_revision2.csv"
 
 
 def _second_review(pair: YearPair, samples: list[ValidationSample]) -> None:
@@ -553,7 +601,7 @@ def _second_review(pair: YearPair, samples: list[ValidationSample]) -> None:
             "una sola persona. El archivo no incluye estrato ni datos del modelo, y el orden está "
             "barajado."
         )
-        stem = f"revision2_{pair.year_from}_{pair.year_to}"
+        stem = _stem(pair).replace("muestra", "revision2", 1)
         c1, c2 = st.columns(2)
         c1.download_button(
             "CSV para el 2º intérprete",

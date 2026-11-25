@@ -30,7 +30,9 @@ from dataclasses import dataclass
 
 import ee
 
-from deslizamientos.config import DetectionConfig
+from deslizamientos.config import DetectionConfig, VariantB2Config
+from deslizamientos.domain.validation import SLOPE_BINS
+from deslizamientos.gee import terrain as terrain_mod
 
 
 @dataclass(frozen=True)
@@ -38,10 +40,11 @@ class ChangeResult:
     score: ee.Image  # variante B: 1..3 en candidatos, enmascarado en el resto
     mask_a: ee.Image  # variante A: 1 candidato / 0 no candidato (enmascarado sin evidencia)
     mask_b: ee.Image  # variante B: 1 candidato / 0 no candidato (enmascarado sin evidencia)
-    deltas: ee.Image  # bandas dNDVI, dNDMI, dMSAVI, dBSI
+    deltas: ee.Image  # bandas dNDVI, dNDMI, dMSAVI, dBSI, dNBR, rdNDVI
     ndvi_pre: ee.Image
     no_evidence: ee.Image  # 1 donde falta dato válido en alguno de los composites
     persistence_checked: bool
+    recovery: ee.Image | None = None
 
     @property
     def d_ndvi(self) -> ee.Image:
@@ -52,13 +55,20 @@ class ChangeResult:
         return self.deltas.select("dBSI")
 
     @property
+    def d_nbr(self) -> ee.Image:
+        return self.deltas.select("dNBR")
+
+    @property
+    def rd_ndvi(self) -> ee.Image:
+        return self.deltas.select("rdNDVI")
+
+    @property
     def evidence(self) -> ee.Image:
         """1 donde hay datos válidos en ambos composites (población evaluable)."""
         return self.mask_a.mask().rename("evidence")
 
 
 # Clases de pendiente (°) para estimar el ruido de ΔNDVI en el umbral adaptativo.
-SLOPE_BINS = (0, 5, 15, 25, 35, 45, 90)
 STABLE_NDVI_PRE = 0.6  # vegetación densa: allí el ΔNDVI es casi todo ruido (cambios raros)
 NOISE_SCALE_M = 60
 
@@ -143,6 +153,113 @@ def _minimum_mapping_unit(mask: ee.Image, min_pixels: int) -> ee.Image:
     return patch_size.gte(min_pixels).unmask(0)
 
 
+def _compute_deltas(pre: ee.Image, post: ee.Image) -> ee.Image:
+    d_nbr = pre.select("NBR").subtract(post.select("NBR")).rename("dNBR")
+    ndvi_sum = pre.select("NDVI").add(post.select("NDVI"))
+    rd_ndvi = (
+        post.select("NDVI")
+        .subtract(pre.select("NDVI"))
+        .divide(ndvi_sum.max(1e-6).sqrt())
+        .updateMask(ndvi_sum.gt(0))
+        .rename("rdNDVI")
+    )
+    return ee.Image.cat(
+        [
+            *[
+                post.select(b).subtract(pre.select(b)).rename(f"d{b}")
+                for b in ("NDVI", "NDMI", "MSAVI", "BSI")
+            ],
+            d_nbr,
+            rd_ndvi,
+        ]
+    )
+
+
+def _compute_raw_a(
+    deltas: ee.Image,
+    ndvi_pre: ee.Image,
+    valid: ee.Image,
+    slope: ee.Image,
+    region: ee.Geometry | None,
+    *,
+    mode: str,
+    adaptive_k: float,
+    adaptive_min_drop: float,
+    fixed_drop: float,
+    rdndvi_drop: float = -0.15,
+) -> ee.Image:
+    if mode == "adaptativo":
+        if region is None:
+            raise ValueError("El umbral adaptativo necesita la región (AOI).")
+        threshold = adaptive_threshold(
+            deltas.select("dNDVI"),
+            ndvi_pre,
+            valid,
+            slope,
+            region,
+            adaptive_k,
+            adaptive_min_drop,
+        )
+        signal = deltas.select("dNDVI")
+    elif mode == "rdndvi":
+        threshold = ee.Image.constant(rdndvi_drop)
+        signal = deltas.select("rdNDVI")
+    else:
+        threshold = ee.Image.constant(fixed_drop)
+        signal = deltas.select("dNDVI")
+    return signal.lt(threshold).And(valid).unmask(0)
+
+
+def _finalize_change(
+    raw_a: ee.Image,
+    raw_b: ee.Image,
+    valid: ee.Image,
+    deltas: ee.Image,
+    ndvi_pre: ee.Image,
+    pre: ee.Image,
+    post: ee.Image,
+    after: ee.Image | None,
+    *,
+    min_obs: int,
+    min_patch_pixels: int,
+    bsi_increase_min: float,
+    max_recovery: float,
+    require_persistence: bool,
+) -> ChangeResult:
+    recovery_img: ee.Image | None = None
+    persistent: ee.Image | None = None
+    if after is not None:
+        ndvi_post = post.select("NDVI")
+        lost = pre.select("NDVI").subtract(ndvi_post)
+        recovered = after.select("NDVI").subtract(ndvi_post).divide(lost.where(lost.lte(1e-6), 1e-6))
+        after_valid = after.select("n_obs").gte(min_obs)
+        recovery_img = recovered.updateMask(lost.gt(1e-6).And(after_valid)).rename("recovery")
+        persistent = recovered.lt(max_recovery).And(after_valid).unmask(0)
+        if require_persistence:
+            raw_b = raw_b.And(persistent)
+
+    # La misma unidad mínima para ambas variantes; como B ⊆ A antes del filtro, también B ⊆ A
+    # después (todo parche de B de tamaño ≥ n está dentro de un parche de A de tamaño ≥ n).
+    mask_a = _minimum_mapping_unit(raw_a, min_patch_pixels)
+    mask_b = _minimum_mapping_unit(raw_b, min_patch_pixels)
+
+    soil_exposed = deltas.select("dBSI").gt(bsi_increase_min).unmask(0)
+    score = mask_b.add(mask_b.And(soil_exposed))
+    if persistent is not None:
+        score = score.add(mask_b.And(persistent))
+
+    return ChangeResult(
+        score=score.updateMask(mask_b).rename("score").toUint8(),
+        mask_a=mask_a.updateMask(valid).rename("mask_a").toUint8(),
+        mask_b=mask_b.updateMask(valid).rename("mask_b").toUint8(),
+        deltas=deltas,
+        ndvi_pre=ndvi_pre,
+        no_evidence=valid.Not().selfMask().rename("no_evidence"),
+        persistence_checked=after is not None,
+        recovery=recovery_img,
+    )
+
+
 def detect_change(
     pre: ee.Image,
     post: ee.Image,
@@ -154,76 +271,115 @@ def detect_change(
     burned: ee.Image | None = None,
     region: ee.Geometry | None = None,
 ) -> ChangeResult:
-    """Compara dos composites (salida de ``sentinel2.composite``).
-
-    Args:
-        pre, post: composites antes y después.
-        slope: pendiente en grados.
-        allowed: máscara 1/0 de coberturas donde se buscan deslizamientos.
-        cfg: umbrales de detección.
-        min_obs: observaciones limpias mínimas por píxel en cada composite.
-        after: composite posterior a ``post`` para verificar persistencia (opcional).
-        burned: 1 donde hubo quema en el periodo; se excluye de B si ``cfg.exclude_burned``.
-        region: AOI; necesaria con ``cfg.threshold_mode == "adaptativo"`` (estima el ruido).
-    """
+    """Compara dos composites (salida de ``sentinel2.composite``) con la variante v1 (A y B)."""
     valid = pre.select("n_obs").gte(min_obs).And(post.select("n_obs").gte(min_obs))
-
-    deltas = ee.Image.cat(
-        [
-            post.select(b).subtract(pre.select(b)).rename(f"d{b}")
-            for b in ("NDVI", "NDMI", "MSAVI", "BSI")
-        ]
-    )
+    deltas = _compute_deltas(pre, post)
     ndvi_pre = pre.select("NDVI").rename("NDVI_pre")
 
-    # --- Variante A: solo cambio espectral --------------------------------------------
-    if cfg.threshold_mode == "adaptativo":
-        if region is None:
-            raise ValueError("El umbral adaptativo necesita la región (AOI).")
-        threshold = adaptive_threshold(
-            deltas.select("dNDVI"),
-            ndvi_pre,
-            valid,
-            slope,
-            region,
-            cfg.adaptive_k,
-            cfg.adaptive_min_drop,
-        )
-    else:
-        threshold = ee.Image.constant(cfg.ndvi_drop)
-    raw_a = deltas.select("dNDVI").lt(threshold).And(valid).unmask(0)
-
-    # --- Variante B: A + filtros de contexto -------------------------------------------
+    raw_a = _compute_raw_a(
+        deltas,
+        ndvi_pre,
+        valid,
+        slope,
+        region,
+        mode=cfg.threshold_mode,
+        adaptive_k=cfg.adaptive_k,
+        adaptive_min_drop=cfg.adaptive_min_drop,
+        fixed_drop=cfg.ndvi_drop,
+    )
     context = slope.gt(cfg.slope_min_deg).And(ndvi_pre.gt(cfg.ndvi_pre_min)).And(allowed)
     if cfg.exclude_burned and burned is not None:
         context = context.And(burned.Not())
     raw_b = raw_a.And(context.unmask(0))
 
-    # La misma unidad mínima para ambas variantes; como B ⊆ A antes del filtro, también B ⊆ A
-    # después (todo parche de B de tamaño ≥ n está dentro de un parche de A de tamaño ≥ n).
-    mask_a = _minimum_mapping_unit(raw_a, cfg.min_patch_pixels)
-    mask_b = _minimum_mapping_unit(raw_b, cfg.min_patch_pixels)
+    return _finalize_change(
+        raw_a,
+        raw_b,
+        valid,
+        deltas,
+        ndvi_pre,
+        pre,
+        post,
+        after,
+        min_obs=min_obs,
+        min_patch_pixels=cfg.min_patch_pixels,
+        bsi_increase_min=cfg.bsi_increase_min,
+        max_recovery=cfg.max_recovery,
+        require_persistence=cfg.require_persistence,
+    )
 
-    # --- Confianza sobre B ------------------------------------------------------------
-    soil_exposed = deltas.select("dBSI").gt(cfg.bsi_increase_min).unmask(0)
-    score = mask_b.add(mask_b.And(soil_exposed))
-    if after is not None:
-        ndvi_post = post.select("NDVI")
-        lost = pre.select("NDVI").subtract(ndvi_post)  # > |umbral| en los candidatos
-        recovered = after.select("NDVI").subtract(ndvi_post).divide(lost)
-        persistent = (
-            recovered.lt(cfg.max_recovery).And(after.select("n_obs").gte(min_obs)).unmask(0)
+
+def detect_change_b2(
+    pre: ee.Image,
+    post: ee.Image,
+    terrain_obj: terrain_mod.Terrain,
+    allowed: ee.Image,
+    cfg: VariantB2Config,
+    after: ee.Image | None = None,
+    burned: ee.Image | None = None,
+    region: ee.Geometry | None = None,
+    jrc_water: ee.Image | None = None,
+    dw_crops: ee.Image | None = None,
+    hand: ee.Image | None = None,
+) -> ChangeResult:
+    """Variante mejorada B2 (Fases 1–2): pendiente P90, JRC agua, Dynamic World, dNBR+elevación."""
+    valid = pre.select("n_obs").gte(cfg.min_obs).And(post.select("n_obs").gte(cfg.min_obs))
+    deltas = _compute_deltas(pre, post)
+    ndvi_pre = pre.select("NDVI").rename("NDVI_pre")
+
+    raw_a = _compute_raw_a(
+        deltas,
+        ndvi_pre,
+        valid,
+        terrain_obj.slope,
+        region,
+        mode=cfg.threshold_mode,
+        adaptive_k=cfg.adaptive_k,
+        adaptive_min_drop=cfg.adaptive_min_drop,
+        fixed_drop=cfg.ndvi_drop,
+        rdndvi_drop=cfg.rdndvi_drop,
+    )
+
+    if cfg.slope_mode == "p90_30m":
+        slope_layer = terrain_mod.slope_p90(terrain_obj.slope, 30)
+    elif cfg.slope_mode == "max_30m":
+        slope_layer = terrain_mod.slope_max(terrain_obj.slope, 30)
+    else:
+        slope_layer = terrain_obj.slope
+
+    context = slope_layer.gt(cfg.slope_min_deg).And(ndvi_pre.gt(cfg.ndvi_pre_min)).And(allowed)
+    if cfg.exclude_burned and burned is not None:
+        context = context.And(burned.Not())
+    if cfg.hand_min_m > 0 and hand is not None:
+        context = context.And(hand.unmask(999).gte(cfg.hand_min_m))
+    if cfg.jrc_water_margin_m >= 0 and jrc_water is not None:
+        context = context.And(jrc_water.unmask(0).Not())
+    if cfg.dw_crops_max < 1.0 and dw_crops is not None:
+        context = context.And(dw_crops.unmask(0).lte(cfg.dw_crops_max))
+    if cfg.dnbr_burn_min < 1.0:
+        paramo_burn = deltas.select("dNBR").gt(cfg.dnbr_burn_min).And(
+            terrain_obj.elevation.gte(cfg.dnbr_elev_min)
         )
-        score = score.add(mask_b.And(persistent))
+        context = context.And(paramo_burn.unmask(0).Not())
+    if cfg.elev_max < 9000:
+        context = context.And(terrain_obj.elevation.lt(cfg.elev_max))
 
-    return ChangeResult(
-        score=score.updateMask(mask_b).rename("score").toUint8(),
-        mask_a=mask_a.updateMask(valid).rename("mask_a").toUint8(),
-        mask_b=mask_b.updateMask(valid).rename("mask_b").toUint8(),
-        deltas=deltas,
-        ndvi_pre=ndvi_pre,
-        no_evidence=valid.Not().selfMask().rename("no_evidence"),
-        persistence_checked=after is not None,
+    raw_b = raw_a.And(context.unmask(0))
+
+    return _finalize_change(
+        raw_a,
+        raw_b,
+        valid,
+        deltas,
+        ndvi_pre,
+        pre,
+        post,
+        after,
+        min_obs=cfg.min_obs,
+        min_patch_pixels=cfg.min_patch_pixels,
+        bsi_increase_min=cfg.bsi_increase_min,
+        max_recovery=cfg.max_recovery,
+        require_persistence=cfg.require_persistence,
     )
 
 

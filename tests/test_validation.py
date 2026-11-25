@@ -256,3 +256,31 @@ def test_bootstrap_undefined_metric_is_none():
 
     pts = [sample(i, 0, NOT_LANDSLIDE) for i in range(10)]  # nada detectado, sin deslizamientos
     assert bootstrap_intervals(pts, predict_b, n_boot=50)["precision"] is None
+
+
+# --- Muestra de confirmación: exclusión de puntos ya etiquetados -----------------------------
+
+
+def _pt(i: int, lat: float, lon: float, stratum: Stratum) -> ValidationSample:
+    return ValidationSample(id=f"p{i}", lat=lat, lon=lon, stratum=stratum)
+
+
+def test_filter_far_from_drops_close_points_and_trims_per_stratum():
+    from deslizamientos.domain.validation import filter_far_from
+
+    old = [(0.30, -78.50)]
+    samples = [
+        _pt(1, 0.30, -78.5005, Stratum.BOTH),  # ~55 m del punto viejo: se descarta
+        *[_pt(i, 0.30 + i * 0.01, -78.50, Stratum.BOTH) for i in range(2, 6)],
+        *[_pt(i, 0.40 + i * 0.01, -78.60, Stratum.NONE) for i in range(6, 9)],
+    ]
+    kept, dropped = filter_far_from(samples, old, 100.0, {Stratum.BOTH: 3, Stratum.NONE: 3}, seed=1)
+    assert dropped == 1
+    assert "p1" not in {s.id for s in kept}
+    assert sum(s.stratum == Stratum.BOTH for s in kept) == 3
+    assert sum(s.stratum == Stratum.NONE for s in kept) == 3
+    # conserva el orden original del sorteo
+    ids = [s.id for s in kept]
+    assert ids == sorted(ids, key=lambda x: int(x[1:]))
+    again, _ = filter_far_from(samples, old, 100.0, {Stratum.BOTH: 3, Stratum.NONE: 3}, seed=1)
+    assert [s.id for s in again] == ids

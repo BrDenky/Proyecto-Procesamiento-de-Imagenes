@@ -17,7 +17,17 @@ acierta** al compararlos con lo que una persona ve en imágenes de alta resoluci
 
 ---
 
-## 2. ¿Qué se implementó en este avance (v0.3)?
+## 2. ¿Qué hay en la versión v2.0?
+
+A partir de los **160 puntos fotointerpretados** en `muestra_2019_2020.csv` y sin tocar la partición de prueba durante los ajustes, se mejoró el detector y se simplificó la aplicación:
+
+- **Interfaz más clara:** al abrir la app verá **5 pestañas** (*Resumen*, *Detección*, *Validación*, *Contraste SNGR*, *Datos y método*) y una ficha lateral con candado (🔒/⚠️). Las herramientas técnicas (*Eventos conocidos*, *Radar Sentinel-1*, controles avanzados y generación de muestras) están bajo el interruptor **Herramientas avanzadas**.
+- **Reglas mejoradas `B2`:** combina compuesto por mediana, filtro estricto de nubes Cloud Score+ (≥ 0,70), pendiente máxima local de 30 m (> 17°), agua dinámica JRC, cultivos Dynamic World, detección espectral de quemas en altura y unidad mínima de 8 píxeles.
+- **Desempeño validado en la partición independiente de prueba:** la precisión subió de **0,2105** (`V1-B`: 4 aciertos y 15 falsas alarmas) a **0,3333** (`B2`: 4 aciertos y 8 falsas alarmas, `F1 = 0,4690`), reduciendo entre **29 % y 79 %** el área candidata anual en 2019–2025 sin perder detección frente a eventos SNGR.
+- **Puntaje ML experimental (`prob_deslizamiento`):** los polígonos en *Detección* y *Contraste SNGR* muestran también la probabilidad estimada por un modelo entrenado con métricas espectrales, topográficas, IIGE y de forma poligonal (útil para ordenar prioridades; `B2` sigue siendo la regla binaria recomendada mientras no se complete la Fase 4).
+
+<details>
+<summary>Contexto previo del avance v0.3</summary>
 
 Todo sale de la **propuesta del proyecto** de la revisión de literatura (sección 6 del PDF y
 diapositivas 13–15). Antes la app *encontraba* candidatos; ahora además los **evalúa**.
@@ -51,6 +61,7 @@ diapositivas 13–15). Antes la app *encontraba* candidatos; ahora además los *
 
 ¿Lo que eliminan los filtros eran falsas alarmas o deslizamientos reales que se perdieron?
 **Eso es justo lo que responde la validación** cuando se etiquete la muestra.
+</details>
 
 ---
 
@@ -80,22 +91,33 @@ proyecto **galapagossafe**.
 
 ## 4. Recorrido por las pestañas
 
-**Barra lateral (izquierda):** parámetros. Cambie lo que quiera y pulse **Aplicar**. Abajo se
-elige el **par de años** que se revisa (por ejemplo 2019→2020).
+**Barra lateral (izquierda):** en el modo normal muestra únicamente el **proyecto de Earth Engine**,
+el **par de años** en revisión y una **tarjeta de solo lectura del método vigente** (versión,
+umbral, filtros y el candado 🔒 o ⚠️). El interruptor **Herramientas avanzadas** (desactivado por
+defecto) despliega las pestañas de investigación (*Eventos conocidos* y *Radar Sentinel-1*), el
+generador de muestras, la exportación a Google Drive y los 25 controles de parámetros (con
+advertencia de que modificarlos invalida la comparación directa con la muestra).
 
-1. **Cobertura de datos** — ¿hay imágenes suficientes? Cada año sale *confiable*,
-   *precaución* o *excluido* (2018 queda excluido: casi no hay imágenes limpias). En
-   *Auditoría de escenas* se ve la lista completa de imágenes de un año.
-2. **Detección por pares** — cuánta área marca la variante A y cuánta la B, y el mapa. Los
-   candidatos son pequeños: **acerque el mapa** para verlos. Clic en un punto = gráfico de su
-   vegetación (NDVI) a lo largo de los años.
-3. **Inventario y exportación** — lista de polígonos candidatos con su tamaño, pendiente,
-   altura, confianza y si hubo quema o tala. Se descarga en GeoJSON (QGIS) o CSV.
-4. **Validación (A vs B)** — ver la sección 5.
-5. **Eventos conocidos** — si saben la fecha y el lugar de un deslizamiento real (prensa,
-   SNGR), la app compara antes y después de esa fecha.
-6. **Radar Sentinel-1** — el radar ve a través de las nubes; útil donde no hay imágenes ópticas.
-7. **Metodología** — explicación técnica y relación con la revisión de literatura.
+Las **5 pestañas** del modo normal responden las preguntas del proyecto en orden:
+
+1. **Resumen** — *¿Qué tan bien funciona el método hoy?* Versión y candado del método, métricas de
+   precisión y exhaustividad con intervalos de confianza (IC95 %), exhaustividad SNGR frente al
+   azar y avance del etiquetado y de la segunda revisión.
+2. **Detección** — *¿Dónde están los candidatos?* Estadísticas del par (variante A frente a B/B2),
+   mapa interactivo con polígonos coloreados por confianza o probabilidad, tabla del inventario y
+   descarga directa GeoJSON/CSV. Las capas ráster en vivo de Earth Engine (RGB, ΔNDVI, pendiente,
+   recurrencia) y las series temporales al hacer clic son opcionales.
+3. **Validación** — *¿Cuántos candidatos son deslizamientos?* Etiquetado rápido (teclas D/N/I,
+   1–9, Z) y resultados: métricas ponderadas, IC95 %, matriz de confusión, causas de falsos
+   positivos, calibración de umbrales, segunda revisión (kappa de Cohen) e IoU.
+4. **Contraste SNGR** — *¿Encuentra los eventos reales?* Mapa conjunto de polígonos del modelo y
+   movimientos en masa reportados por la SNGR, exhaustividad por evento, prueba exacta de Fisher
+   frente a controles al azar (cantón y anillo 1–3 km) y cruce 1:1 con la muestra.
+5. **Datos y método** — *¿Con qué datos y supuestos?* Diagnóstico de cobertura por año, auditoría
+   de escenas Sentinel-2, explicación metodológica, limitaciones y catálogo de fuentes externas.
+
+*(En **Herramientas avanzadas**, se añaden **6. Eventos conocidos** para ventanas pre/post por
+fecha exacta y **7. Radar Sentinel-1** para ΔVH en zonas con nubosidad persistente.)*
 
 ---
 
@@ -191,6 +213,14 @@ Cómo leer las métricas:
 .venv\Scripts\deslizamientos muestra --desde 2019 --hasta 2020
 .venv\Scripts\deslizamientos validar --muestra data/validacion/muestra_2019_2020.csv
 ```
+
+**Para Fase 4 (confirmación independiente con B2 y segundo intérprete):**
+
+```
+.venv\Scripts\deslizamientos muestra --desde 2019 --hasta 2020 --variante B2 --prefijo muestra_confirmacion_v2 --n-ninguna 160
+```
+
+Luego etiquete los puntos en **Validación** y utilice *Segunda revisión* para descargar el 20 % estratificado, que deberá etiquetar una segunda persona (`interprete_2`) sin ver las respuestas previas para medir el **kappa de Cohen**.
 
 ## 8. Dónde quedan los archivos
 

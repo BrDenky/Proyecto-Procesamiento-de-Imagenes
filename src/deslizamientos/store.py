@@ -47,12 +47,31 @@ T = TypeVar("T")
 
 
 def _jsonable(value: Any) -> Any:
-    """Representación estable (para la huella) de dataclasses, enums, fechas y colecciones."""
+    """Representación estable (para la huella) de dataclasses, enums, fechas y colecciones.
+
+    Mantiene compatibilidad retroactiva de huellas con la caché v1 cuando los parámetros
+    nuevos (p. ej. ``app``, ``composite="mediana"``, ``variant_mode="B"``) conservan su valor
+    original de la línea base.
+    """
     if dataclasses.is_dataclass(value) and not isinstance(value, type):
-        return {
-            "__dc__": type(value).__name__,
-            **{f.name: _jsonable(getattr(value, f.name)) for f in dataclasses.fields(value)},
-        }
+        dc_name = type(value).__name__
+        data: dict[str, Any] = {"__dc__": dc_name}
+        for f in dataclasses.fields(value):
+            field_val = getattr(value, f.name)
+            if dc_name == "Settings":
+                if f.name == "app":
+                    continue
+                if f.name == "variante_b2" and value.deteccion.variant_mode == "B":
+                    continue
+            elif dc_name == "Sentinel2Config" and f.name == "composite" and field_val == "mediana":
+                continue
+            elif dc_name == "DetectionConfig":
+                if f.name == "require_persistence" and field_val is False:
+                    continue
+                if f.name == "variant_mode" and field_val == "B":
+                    continue
+            data[f.name] = _jsonable(field_val)
+        return data
     if isinstance(value, Enum):
         return value.value
     if isinstance(value, date | datetime):

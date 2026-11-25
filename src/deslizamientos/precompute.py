@@ -11,6 +11,7 @@ import logging
 import time
 from collections.abc import Callable
 from concurrent.futures import ThreadPoolExecutor
+from dataclasses import replace
 from datetime import date
 from pathlib import Path
 from typing import Any
@@ -40,13 +41,13 @@ def _timed(label: str, fn: Callable[[], Any]) -> Any:
     return result
 
 
-def run(settings: Settings, wayback: bool = True, audit: bool = True) -> int:
+def run(settings: Settings, wayback: bool = True, audit: bool = True, b2: bool = True) -> int:
     # Fuera de "streamlit run" los decoradores de caché de Streamlit avisan por cada llamada.
     logging.getLogger("streamlit").setLevel(logging.ERROR)
     from deslizamientos.app import services
 
     t_start = time.perf_counter()
-    print(f"Precálculo en {store.STORE_DIR}")
+    print(f"Precálculo en {store.STORE_DIR}", flush=True)
     services.connect(settings.gee.project)
     aoi = _timed(
         "Área de interés", lambda: services.default_aoi(settings.aoi, settings.gee.project)
@@ -62,7 +63,7 @@ def run(settings: Settings, wayback: bool = True, audit: bool = True) -> int:
     default_years = usable_years(qualities, include_caution=True)
     overrides = {y: y in default_years for y in qualities}
     series = consecutive_pairs(qualities, overrides=overrides)
-    print(f"Serie: {', '.join(p.label for p in series)}")
+    print(f"Serie: {', '.join(p.label for p in series)}", flush=True)
 
     if audit:
         for year in sorted(qualities):
@@ -77,7 +78,7 @@ def run(settings: Settings, wayback: bool = True, audit: bool = True) -> int:
     records = sngr.load_extract_file(path) if path.exists() else []
     buffer_m = settings.sngr.buffer_m
     for pair in series:
-        print(f"Par {pair.label}")
+        print(f"Par {pair.label} (v1)", flush=True)
         _timed("estadísticas", lambda p=pair: services.pair_stats(settings, aoi.key, p))
         _timed("áreas por estrato", lambda p=pair: services.stratum_areas(settings, aoi.key, p))
         for variant in ("B", "A"):
@@ -105,6 +106,43 @@ def run(settings: Settings, wayback: bool = True, audit: bool = True) -> int:
                 ),
             )
 
+    if b2:
+        settings_b2 = replace(
+            settings, deteccion=replace(settings.deteccion, variant_mode="B2")
+        )
+        for pair in series:
+            print(f"Par {pair.label} (B2)", flush=True)
+            _timed("estadísticas B2", lambda p=pair: services.pair_stats(settings_b2, aoi.key, p))
+            _timed(
+                "áreas por estrato B2",
+                lambda p=pair: services.stratum_areas(settings_b2, aoi.key, p),
+            )
+            _timed(
+                "polígonos B2",
+                lambda p=pair: services.candidate_features(
+                    settings_b2, aoi.key, p, *POLYGON_ARGS, "B2"
+                ),
+            )
+            if records and pair.year_from <= SNGR_LAST_YEAR:
+                events = tuple(
+                    sngr.select(records, sngr.MASS_MOVEMENT, pair.year_from, pair.year_to)
+                )
+                nearby = tuple(
+                    sngr.select(records, sngr.MASS_MOVEMENT, pair.year_from - 1, pair.year_to + 1)
+                )
+                _timed(
+                    f"eventos SNGR B2 ({len(events)})",
+                    lambda p=pair, e=events: services.sngr_event_hits(
+                        settings_b2, aoi.key, p, e, buffer_m
+                    ),
+                )
+                _timed(
+                    "controles al azar B2",
+                    lambda p=pair, e=events, n=nearby: services.sngr_controls(
+                        settings_b2, aoi.key, p, e, n, *CONTROL_ARGS, buffer_m
+                    ),
+                )
+
     if wayback:
         _precompute_wayback(services, series, settings, aoi.key)
     print(f"Listo en {(time.perf_counter() - t_start) / 60:.1f} min. Archivos: {store.summary()}")
@@ -125,7 +163,7 @@ def _precompute_wayback(services, series, settings, aoi_key) -> None:
         if csv_path.stem.endswith("_revision2"):
             continue
         try:
-            y0, y1 = (int(x) for x in csv_path.stem.split("_")[1:3])
+            y0, y1 = (int(x) for x in csv_path.stem.split("_")[-2:])
         except ValueError:
             continue
         pair = next((p for p in series if p.year_from == y0 and p.year_to == y1), None)

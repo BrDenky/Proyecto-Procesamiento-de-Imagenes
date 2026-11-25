@@ -24,22 +24,18 @@ def candidate_polygons(
     min_area_m2: float = 500,
     confounders: ee.Image | None = None,
     variant: str = "B",
+    extra_bands: ee.Image | None = None,
 ) -> ee.FeatureCollection:
     """Polígonos de candidatos con atributos útiles para la validación en campo / QGIS.
 
     Se vectoriza la máscara binaria (no el puntaje) para no fragmentar una misma cicatriz en
     varios polígonos; el puntaje máximo de cada polígono se guarda como atributo.
 
-    Atributos: ``area_m2``, ``lat``, ``lon``, ``score_max`` (1-3), ``dNDVI``, ``dBSI``,
-    ``slope`` (°), ``elevation`` (m), ``pair``, ``variant`` y, si se pasan ``confounders``,
-    ``burned`` y ``forest_loss`` (fracción del polígono quemada / con pérdida de bosque).
-
-    ``variant="A"`` vectoriza el cambio espectral sin filtros (útil para ver qué eliminan los
-    filtros de contexto); por defecto se usa la variante B.
+    ``variant`` puede ser ``"A"``, ``"B"`` o ``"B2"``.
     """
-    if variant not in ("A", "B"):
-        raise ValueError("variant debe ser 'A' o 'B'.")
-    source = change.mask_b if variant == "B" else change.mask_a
+    if variant not in ("A", "B", "B2"):
+        raise ValueError("variant debe ser 'A', 'B' o 'B2'.")
+    source = change.mask_a if variant == "A" else change.mask_b
     binary = source.eq(1).selfMask().toInt().rename("candidate")
     polygons = binary.reduceToVectors(
         geometry=region,
@@ -71,6 +67,8 @@ def candidate_polygons(
     bands = [change.d_ndvi, change.d_bsi, terrain.slope, terrain.elevation]
     if confounders is not None:
         bands += [confounders.select("burned"), confounders.select("forest_loss")]
+    if extra_bands is not None:
+        bands.append(extra_bands)
     attributes = ee.Image.cat(bands)
     polygons = attributes.reduceRegions(
         collection=polygons, reducer=ee.Reducer.mean(), scale=scale, crs=WORKING_CRS, tileScale=4

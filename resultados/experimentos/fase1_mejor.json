@@ -1,0 +1,19 @@
+{
+  "slope_attr": "slope_p90_30m",
+  "slope_min_deg": 17.0,
+  "ndvi_pre_min": 0.4,
+  "hand_min_m": null,
+  "jrc_margin_m": 20,
+  "dw_crops_max": 0.3,
+  "burn_label": "modis+dnbr0.15_e2600",
+  "exclude_burned": true,
+  "dnbr_burn_min": 0.15,
+  "dnbr_elev_min": 2600.0,
+  "adaptive_k": 5.5,
+  "adaptive_min_drop": -0.15,
+  "cal_P": 0.3849630460794463,
+  "cal_R": 0.009327996309584924,
+  "cal_F1": 0.01821463582534353,
+  "cal_TP": 7,
+  "cal_FP": 11
+}

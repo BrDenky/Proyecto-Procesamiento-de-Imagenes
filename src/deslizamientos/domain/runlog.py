@@ -25,6 +25,10 @@ DATASETS = {
     "cobertura": "ESA/WorldCover/v200",
     "quemas": "MODIS/061/MCD64A1",
     "perdida_bosque": "UMD/hansen/global_forest_change_2025_v1_13",
+    "hand": "MERIT/Hydro/v1_0_1",
+    "agua_superficial": "JRC/GSW1_4/GlobalSurfaceWater",
+    "cultivos_dinamicos": "GOOGLE/DYNAMICWORLD/V1",
+    "susceptibilidad_iige": "IIGE Mapa de Susceptibilidad 2013 (1:1 000 000)",
     "limite_respaldo": "FAO/GAUL/2025/level2",
 }
 
@@ -62,19 +66,37 @@ def write_run_metadata(path: Path, settings: Settings, **extra: Any) -> Path:
 # sus estratos ya no corresponden al método evaluado.
 METHOD_SECTIONS = ("aoi", "sentinel2", "calidad", "deteccion")
 
+# Claves agregadas después de v0.7 cuyo valor por defecto coincide exactamente con el método
+# congelado v1 (evita falsos positivos del candado ⚠️ sobre muestras guardadas con v0.7).
+COMPAT_DEFAULTS: dict[tuple[str, str], Any] = {
+    ("sentinel2", "composite"): "mediana",
+    ("deteccion", "require_persistence"): False,
+    ("deteccion", "variant_mode"): "B",
+}
+
 
 def method_differences(saved: dict[str, Any], settings: Settings) -> list[str]:
     """Parámetros del método que difieren entre una ejecución guardada y la configuración actual.
 
     ``saved`` es el diccionario ``parametros`` de un JSON de ``run_metadata``. Las claves que la
-    ejecución guardada no registró (versiones anteriores) se informan como "no registrado".
+    ejecución guardada no registró (versiones anteriores) se informan como "no registrado", salvo
+    que conserven el valor retrocompatible con v1 en ``COMPAT_DEFAULTS``.
     """
     current = settings.to_dict()
+    # Una muestra sorteada con B2 (confirmación v2) se compara con los parámetros de B2 aunque la
+    # app muestre B por defecto: la variante es propiedad de esa muestra. Una muestra v1 (B) sí
+    # avisa si la app pasa a B2, porque entonces lo que se ve ya no es el método de la muestra.
+    sections = METHOD_SECTIONS
+    if saved.get("deteccion", {}).get("variant_mode") == "B2":
+        current.setdefault("deteccion", {})["variant_mode"] = "B2"
+        sections = (*METHOD_SECTIONS, "variante_b2")
     diffs = []
-    for section in METHOD_SECTIONS:
+    for section in sections:
         old, new = saved.get(section, {}), current.get(section, {})
         for key, value in new.items():
             if key not in old:
+                if (section, key) in COMPAT_DEFAULTS and value == COMPAT_DEFAULTS[(section, key)]:
+                    continue
                 diffs.append(f"{section}.{key}: no registrado → {value!r}")
             elif old[key] != value:
                 diffs.append(f"{section}.{key}: {old[key]!r} → {value!r}")

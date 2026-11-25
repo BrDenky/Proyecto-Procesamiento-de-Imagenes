@@ -31,9 +31,9 @@ S2_SR = "COPERNICUS/S2_SR_HARMONIZED"
 S2_CLOUD_PROB = "COPERNICUS/S2_CLOUD_PROBABILITY"
 S2_CLOUD_SCORE_PLUS = "GOOGLE/CLOUD_SCORE_PLUS/V1/S2_HARMONIZED"
 
-BANDS = ("B2", "B3", "B4", "B8", "B11")  # azul, verde, rojo, NIR, SWIR1
+BANDS = ("B2", "B3", "B4", "B8", "B11", "B12")  # azul, verde, rojo, NIR, SWIR1, SWIR2
 REFLECTANCE_SCALE = 0.0001  # valores digitales -> reflectancia de superficie (0–1)
-INDICES = ("NDVI", "NDMI", "MSAVI", "BSI")
+INDICES = ("NDVI", "NDMI", "MSAVI", "BSI", "NBR")
 
 # Clases SCL descartadas: 0 sin dato, 1 saturado/defectuoso, 3 sombra de nube,
 # 8 nube prob. media, 9 nube prob. alta, 10 cirros.
@@ -99,7 +99,7 @@ def cloud_masked_collection(
 
 
 def with_indices(img: ee.Image) -> ee.Image:
-    """Agrega NDVI, NDMI, MSAVI y BSI a una imagen de reflectancia (0–1) con ``BANDS``."""
+    """Agrega NDVI, NDMI, MSAVI, BSI y NBR a una imagen de reflectancia (0–1) con ``BANDS``."""
     ndvi = img.normalizedDifference(["B8", "B4"]).rename("NDVI")
     ndmi = img.normalizedDifference(["B8", "B11"]).rename("NDMI")
     msavi = img.expression(
@@ -115,7 +115,8 @@ def with_indices(img: ee.Image) -> ee.Image:
             "BLUE": img.select("B2"),
         },
     ).rename("BSI")
-    return img.addBands([ndvi, ndmi, msavi, bsi])
+    nbr = img.normalizedDifference(["B8", "B12"]).rename("NBR")
+    return img.addBands([ndvi, ndmi, msavi, bsi, nbr]).toFloat()
 
 
 def _empty_fallback() -> ee.Image:
@@ -124,19 +125,35 @@ def _empty_fallback() -> ee.Image:
 
 
 def composite(aoi: ee.Geometry, start: str, end: str, cfg: Sentinel2Config) -> ee.Image:
-    """Composite mediana con bandas espectrales, NDVI, BSI y ``n_obs``.
+    """Composite con bandas espectrales, índices y ``n_obs`` según ``cfg.composite``.
 
+    Modos: ``"mediana"`` (por defecto v1), ``"max_ndvi"`` (*greenest pixel*), ``"p75"``, ``"p90"``.
     Propiedad ``n_scenes``: escenas que entraron en el composite.
     """
     col = cloud_masked_collection(aoi, start, end, cfg)
     safe = col.merge(ee.ImageCollection([_empty_fallback()]))
-    median = safe.median()
     n_obs = safe.select("B4").count().unmask(0).rename("n_obs")  # el respaldo no suma (enmascarado)
+
+    mode = cfg.composite
+    if mode == "mediana":
+        base = with_indices(safe.median())
+    else:
+        all_bands = [*BANDS, *INDICES]
+        safe_idx = col.map(with_indices).merge(ee.ImageCollection([with_indices(_empty_fallback())]))
+        if mode == "max_ndvi":
+            base = safe_idx.qualityMosaic("NDVI").select(all_bands)
+        else:
+            pct = 75 if mode == "p75" else 90
+            base = (
+                safe_idx.select(all_bands)
+                .reduce(ee.Reducer.percentile([pct]))
+                .rename(all_bands)
+            )
+
     return (
-        with_indices(median)
-        .addBands(n_obs)
+        base.addBands(n_obs)
         .clip(aoi)
-        .set({"n_scenes": col.size(), "start": start, "end": end})
+        .set({"n_scenes": col.size(), "start": start, "end": end, "composite": mode})
     )
 
 

@@ -2,6 +2,9 @@
 # Todos los valores se pueden ajustar luego desde la barra lateral de la app.
 # Variables de entorno con prioridad: EE_PROJECT (proyecto GEE), DESLIZ_CONFIG (ruta a este archivo).
 
+[app]
+modo_avanzado = false
+
 [gee]
 project = "galapagossafe"
 
@@ -69,3 +72,33 @@ extract = "data/sngr/sngr_cotacachi_2010_2023.csv"
 canton = "Cotacachi"
 buffer_m = 200              # radio de tolerancia alrededor del punto reportado (m)
 fire_buffer_m = 500         # radio para incendios forestales (factor de confusión)
+
+[variante_b2]
+# Variante mejorada B2 (calibrada en Fases 1 y 2 sobre la partición de calibración).
+# Por defecto `deteccion.variant_mode = "B"` conserva la línea base congelada v1 (candado 🔒).
+composite = "mediana"
+cs_threshold = 0.70
+min_obs = 3
+threshold_mode = "adaptativo"
+adaptive_k = 5.5
+adaptive_min_drop = -0.15
+ndvi_drop = -0.25
+rdndvi_drop = -0.15
+slope_min_deg = 17.0
+slope_mode = "p90_30m"
+ndvi_pre_min = 0.55
+hand_min_m = 0.0
+jrc_water_margin_m = 20.0
+dw_crops_max = 0.30
+exclude_burned = true
+dnbr_burn_min = 0.15
+dnbr_elev_min = 2600.0
+elev_max = 9000.0
+require_persistence = false
+max_recovery = 0.50
+min_patch_pixels = 8
+bsi_increase_min = 0.15
+exclude_water = true
+exclude_builtup = true
+exclude_cropland = false
+stats_scale = 30

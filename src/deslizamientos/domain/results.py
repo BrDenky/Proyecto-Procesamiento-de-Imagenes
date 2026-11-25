@@ -102,22 +102,29 @@ def features_to_rows(features: Sequence[Mapping[str, Any]]) -> list[dict[str, An
     for feat in features:
         props = dict(feat.get("properties") or {})
         score = props.get("score_max")
-        rows.append(
-            {
-                "id": props.get("id", ""),
-                "lat": _round(props.get("lat"), 5),
-                "lon": _round(props.get("lon"), 5),
-                "area_ha": _round(_div(props.get("area_m2"), 1e4), 3),
-                "confianza": _confidence_label(score),
-                "pendiente_media_deg": _round(props.get("slope"), 1),
-                "dNDVI_medio": _round(props.get("dNDVI"), 3),
-                "dBSI_medio": _round(props.get("dBSI"), 3),
-                "elevacion_m": _round(props.get("elevation"), 0),
-                "frac_quemada": _round(props.get("burned"), 2),
-                "frac_perdida_bosque": _round(props.get("forest_loss"), 2),
-                "par": props.get("pair", ""),
-            }
-        )
+        row: dict[str, Any] = {
+            "id": props.get("id", ""),
+            "lat": _round(props.get("lat"), 5),
+            "lon": _round(props.get("lon"), 5),
+            "area_ha": _round(_div(props.get("area_m2"), 1e4), 3),
+            "confianza": _confidence_label(score),
+            "pendiente_media_deg": _round(props.get("slope"), 1),
+            "dNDVI_medio": _round(props.get("dNDVI"), 3),
+            "dBSI_medio": _round(props.get("dBSI"), 3),
+            "elevacion_m": _round(props.get("elevation"), 0),
+            "frac_quemada": _round(props.get("burned"), 2),
+            "frac_perdida_bosque": _round(props.get("forest_loss"), 2),
+            "par": props.get("pair", ""),
+        }
+        if "prob_deslizamiento" in props:
+            row["prob_deslizamiento"] = _round(props.get("prob_deslizamiento"), 3)
+        if "elongation" in props:
+            row["elongacion"] = _round(props.get("elongation"), 2)
+        if "rectangularity" in props:
+            row["rectangularidad"] = _round(props.get("rectangularity"), 2)
+        if "slope_alignment_deg" in props:
+            row["alineacion_pendiente_deg"] = _round(props.get("slope_alignment_deg"), 1)
+        rows.append(row)
     return rows
 
 

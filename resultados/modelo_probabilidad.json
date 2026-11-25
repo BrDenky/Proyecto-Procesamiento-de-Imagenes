@@ -1,0 +1,114 @@
+{
+  "model_id": "E15-hgb_depth2-sngr",
+  "estimator_name": "hgb_depth2",
+  "uses_sngr_aux": true,
+  "n_cal_candidates": 53,
+  "n_cal_positives": 7,
+  "n_sngr_aux": 26,
+  "features": [
+    "dNDVI",
+    "rdNDVI",
+    "dMSAVI",
+    "dNDMI",
+    "dBSI",
+    "dNBR",
+    "NDVI_pre",
+    "slope",
+    "slope_p90_30m",
+    "elevation",
+    "hand",
+    "curvature",
+    "tpi",
+    "dw_crops_pair",
+    "jrc_occ",
+    "burned",
+    "forest_loss",
+    "recurrence_a",
+    "iige_class",
+    "recovery",
+    "elongation",
+    "compactness",
+    "rectangularity",
+    "slope_alignment_deg"
+  ],
+  "threshold_f1": 0.54631,
+  "threshold_f2": 0.452206,
+  "oof_ap": 0.479365,
+  "oof_f1": 0.705882,
+  "oof_precision_at_k": {
+    "5": 0.4,
+    "10": 0.6,
+    "15": 0.4666666666666667,
+    "20": 0.35,
+    "30": 0.23333333333333334
+  },
+  "cal_counts": {
+    "TP": 6,
+    "FP": 4,
+    "FN": 3,
+    "TN": 67
+  },
+  "cal_precision": 0.6,
+  "top_features": [
+    {
+      "variable": "elevation",
+      "ap_base": 0.6571,
+      "caida_ap_media": 0.3032,
+      "caida_ap_std": 0.0636
+    },
+    {
+      "variable": "NDVI_pre",
+      "ap_base": 0.6571,
+      "caida_ap_media": 0.2978,
+      "caida_ap_std": 0.0659
+    },
+    {
+      "variable": "compactness",
+      "ap_base": 0.6571,
+      "caida_ap_media": 0.2043,
+      "caida_ap_std": 0.0577
+    },
+    {
+      "variable": "elongation",
+      "ap_base": 0.6571,
+      "caida_ap_media": 0.0489,
+      "caida_ap_std": 0.0808
+    },
+    {
+      "variable": "recovery",
+      "ap_base": 0.6571,
+      "caida_ap_media": 0.0042,
+      "caida_ap_std": 0.0078
+    },
+    {
+      "variable": "rectangularity",
+      "ap_base": 0.6571,
+      "caida_ap_media": 0.0035,
+      "caida_ap_std": 0.0029
+    },
+    {
+      "variable": "rdNDVI",
+      "ap_base": 0.6571,
+      "caida_ap_media": 0.0028,
+      "caida_ap_std": 0.0047
+    },
+    {
+      "variable": "dNBR",
+      "ap_base": 0.6571,
+      "caida_ap_media": 0.0012,
+      "caida_ap_std": 0.0023
+    },
+    {
+      "variable": "hand",
+      "ap_base": 0.6571,
+      "caida_ap_media": 0.0008,
+      "caida_ap_std": 0.0024
+    },
+    {
+      "variable": "dNDVI",
+      "ap_base": 0.6571,
+      "caida_ap_media": 0.0,
+      "caida_ap_std": 0.0
+    }
+  ]
+}

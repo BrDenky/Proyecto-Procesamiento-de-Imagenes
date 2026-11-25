@@ -23,7 +23,7 @@ from deslizamientos.gee.session import GeeAuthError
 from . import services
 from .context import AppContext
 from .sidebar import render_settings_form
-from .views import comparison, coverage, events, inventory, methodology, pairs, sar, validation
+from .views import data_method, detection, events, sar, sngr, summary, validation
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
 
@@ -43,21 +43,22 @@ def _connect(settings: Settings) -> None:
         st.stop()
 
 
-def _resolve_aoi(settings: Settings) -> AoiSource:
-    st.sidebar.subheader("Área de interés")
-    upload = st.sidebar.file_uploader(
-        "Otra área (GeoJSON en EPSG:4326, opcional)",
-        type=["geojson", "json"],
-        help="Por ejemplo, una parroquia o microcuenca para un análisis más detallado.",
-    )
-    if upload is not None:
-        try:
-            aoi = from_geojson(json.loads(upload.getvalue()), upload.name)
-        except (ValueError, json.JSONDecodeError) as exc:
-            st.sidebar.error(f"GeoJSON inválido: {exc}")
-        else:
-            st.sidebar.caption(aoi.description)
-            return aoi
+def _resolve_aoi(settings: Settings, advanced_mode: bool) -> AoiSource:
+    if advanced_mode:
+        st.sidebar.subheader("Área de interés")
+        upload = st.sidebar.file_uploader(
+            "Otra área (GeoJSON en EPSG:4326, opcional)",
+            type=["geojson", "json"],
+            help="Por ejemplo, una parroquia o microcuenca para un análisis más detallado.",
+        )
+        if upload is not None:
+            try:
+                aoi = from_geojson(json.loads(upload.getvalue()), upload.name)
+            except (ValueError, json.JSONDecodeError) as exc:
+                st.sidebar.error(f"GeoJSON inválido: {exc}")
+            else:
+                st.sidebar.caption(aoi.description)
+                return aoi
     try:
         aoi = services.default_aoi(settings.aoi, settings.gee.project)
     except Exception as exc:  # error del servidor o del shapefile: se informa y se detiene
@@ -67,23 +68,30 @@ def _resolve_aoi(settings: Settings) -> AoiSource:
     return aoi
 
 
-def _select_pairs(qualities: dict[int, Quality]) -> tuple[tuple[YearPair, ...], YearPair | None]:
-    st.sidebar.subheader("Serie y par en revisión")
+def _select_pairs(
+    qualities: dict[int, Quality], advanced_mode: bool
+) -> tuple[tuple[YearPair, ...], YearPair | None]:
+    st.sidebar.subheader("Par de años")
     all_years = sorted(qualities)
     default_years = usable_years(qualities, include_caution=True)
-    chosen = st.sidebar.multiselect(
-        "Años incluidos en la serie",
-        all_years,
-        default=default_years,
-        format_func=lambda y: f"{y} ({qualities[y].value})",
-        help="Por defecto se omiten los años 'excluidos' por baja cobertura. Puede forzar su "
-        "inclusión o exclusión tras revisarlos.",
-    )
+    if advanced_mode:
+        chosen = st.sidebar.multiselect(
+            "Años incluidos en la serie",
+            all_years,
+            default=default_years,
+            format_func=lambda y: f"{y} ({qualities[y].value})",
+            help="Por defecto se omiten los años 'excluidos' por baja cobertura. Puede forzar su "
+            "inclusión o exclusión tras revisarlos.",
+        )
+    else:
+        chosen = default_years
     overrides = {y: y in chosen for y in all_years}
     series = tuple(consecutive_pairs(qualities, overrides=overrides))
 
-    options = [p.label for p in series] + [CUSTOM_PAIR]
-    choice = st.sidebar.selectbox("Par de años", options, index=0 if series else len(options) - 1)
+    options = [p.label for p in series] + ([CUSTOM_PAIR] if advanced_mode else [])
+    if not options:
+        return series, None
+    choice = st.sidebar.selectbox("Par en revisión", options, index=0)
     if choice != CUSTOM_PAIR:
         return series, next(p for p in series if p.label == choice)
 
@@ -99,9 +107,9 @@ def _select_pairs(qualities: dict[int, Quality]) -> tuple[tuple[YearPair, ...], 
 
 def main() -> None:
     st.set_page_config(page_title="Deslizamientos Cotacachi", page_icon="⛰️", layout="wide")
-    settings = render_settings_form(load_settings())
+    settings, advanced_mode = render_settings_form(load_settings())
     _connect(settings)
-    aoi = _resolve_aoi(settings)
+    aoi = _resolve_aoi(settings, advanced_mode)
     services.register_aoi(aoi)
 
     try:
@@ -110,9 +118,9 @@ def main() -> None:
         st.error(f"Error al calcular la cobertura de datos: {exc}")
         st.stop()
     qualities = classify_years(covs, settings.calidad)
-    series, selected = _select_pairs(qualities)
+    series, selected = _select_pairs(qualities, advanced_mode)
 
-    ctx = AppContext(settings, aoi, covs, qualities, series, selected)
+    ctx = AppContext(settings, aoi, covs, qualities, series, selected, advanced_mode=advanced_mode)
 
     st.title("Detección de deslizamientos de tierra — Cotacachi")
     st.caption(
@@ -121,17 +129,18 @@ def main() -> None:
     )
 
     tab_names = [
-        "Cobertura de datos",
-        "Detección por pares",
-        "Inventario y exportación",
-        "Validación (A vs B)",
-        "Eventos conocidos",
-        "Radar Sentinel-1",
-        "Metodología",
-        "Modelo vs SNGR",
+        "Resumen",
+        "Detección",
+        "Validación",
+        "Contraste SNGR",
+        "Datos y método",
     ]
+    views: list = [summary, detection, validation, sngr, data_method]
+    if advanced_mode:
+        tab_names += ["Eventos conocidos", "Radar Sentinel-1"]
+        views += [events, sar]
+
     tabs = st.tabs(tab_names)
-    views = (coverage, pairs, inventory, validation, events, sar, methodology, comparison)
     for tab, view in zip(tabs, views, strict=True):
         with tab:
             try:

@@ -1,15 +1,17 @@
-"""Barra lateral: parámetros del análisis dentro de un formulario.
-
-Se usa ``st.form`` para que el análisis se recalcule solo al pulsar "Aplicar", no con cada
-movimiento de un deslizador (cada recálculo implica peticiones a Earth Engine).
-"""
+"""Barra lateral simplificada + modo avanzado opcional."""
 
 from __future__ import annotations
 
+from dataclasses import replace
+from pathlib import Path
+
 import streamlit as st
 
+from deslizamientos import __version__
 from deslizamientos.config import (
+    PROJECT_ROOT,
     S2_FIRST_YEAR,
+    AppConfig,
     ConfigError,
     DetectionConfig,
     GeeConfig,
@@ -19,17 +21,90 @@ from deslizamientos.config import (
     Sentinel2Config,
     Settings,
 )
+from deslizamientos.domain.runlog import read_method_differences
 
 _APPLIED_KEY = "applied_settings"
+_ADVANCED_KEY = "modo_avanzado"
+_DEFAULT_SAMPLE_JSON = PROJECT_ROOT / "data" / "validacion" / "muestra_2019_2020.json"
 
 
 def applied_settings(defaults: Settings) -> Settings:
     return st.session_state.get(_APPLIED_KEY, defaults)
 
 
-def render_settings_form(defaults: Settings) -> Settings:
-    """Dibuja el formulario y devuelve la configuración aplicada vigente."""
+def _method_card(current: Settings, sample_json: Path = _DEFAULT_SAMPLE_JSON) -> None:
+    d = current.deteccion
+    s2 = current.sentinel2
+    diffs = read_method_differences(sample_json, current)
+    locked = diffs is not None and len(diffs) == 0
+    lock_badge = "🔒 Método congelado" if locked else "⚠️ Método modificado"
+    variant = "B2 (v2)" if d.variant_mode == "B2" else "B (línea base v1)"
+
+    if d.variant_mode == "B2":
+        b2 = current.variante_b2
+        comp = b2.composite
+        thresh_txt = (
+            f"adaptativo (k={b2.adaptive_k}, mín {b2.adaptive_min_drop})"
+            if b2.threshold_mode == "adaptativo"
+            else (f"rdNDVI < {b2.rdndvi_drop}" if b2.threshold_mode == "rdndvi" else f"fijo {b2.ndvi_drop}")
+        )
+        filters_txt = (
+            f"pend. {b2.slope_mode} > {b2.slope_min_deg:.0f}°, NDVIpre > {b2.ndvi_pre_min:.2f}, "
+            f"unidad ≥ {b2.min_patch_pixels} píx."
+        )
+    else:
+        comp = s2.composite
+        thresh_txt = (
+            f"adaptativo (k={d.adaptive_k}, mín {d.adaptive_min_drop})"
+            if d.threshold_mode == "adaptativo"
+            else f"fijo ({d.ndvi_drop})"
+        )
+        filters_txt = (
+            f"pend. > {d.slope_min_deg:.0f}°, NDVIpre > {d.ndvi_pre_min:.2f}, "
+            f"unidad ≥ {d.min_patch_pixels} píx."
+        )
+
+    with st.sidebar.container(border=True):
+        st.markdown(f"**Método vigente** · `v{__version__}`")
+        st.caption(f"{lock_badge}")
+        st.caption(f"Variante: **{variant}**")
+        st.caption(f"Compuesto: `{comp}` · CS+ ≥ {s2.cs_threshold:.2f}")
+        st.caption(f"Umbral: {thresh_txt}")
+        st.caption(f"Filtros: {filters_txt}")
+
+
+def render_settings_form(defaults: Settings) -> tuple[Settings, bool]:
+    """Dibuja la barra lateral (simplificada por defecto o completa en modo avanzado)."""
     current = applied_settings(defaults)
+    advanced = st.sidebar.toggle(
+        "Herramientas avanzadas",
+        value=st.session_state.get(_ADVANCED_KEY, defaults.app.modo_avanzado),
+        key=_ADVANCED_KEY,
+        help="Muestra Eventos conocidos, Radar Sentinel-1, Generación de muestra, "
+        "exportación a Drive y todos los parámetros del método.",
+    )
+
+    if not advanced:
+        with st.sidebar.form("conexion_simple"):
+            st.subheader("Conexión")
+            project = st.text_input(
+                "Proyecto de Google Earth Engine",
+                value=current.gee.project,
+                help="Proyecto de Google Cloud con la API de Earth Engine habilitada.",
+            )
+            if st.form_submit_button("Aplicar proyecto", width="stretch"):
+                try:
+                    st.session_state[_APPLIED_KEY] = current.with_project(project.strip())
+                except ConfigError as exc:
+                    st.sidebar.error(f"Parámetro inválido: {exc}")
+        updated = applied_settings(defaults)
+        _method_card(updated)
+        return updated, False
+
+    st.sidebar.warning(
+        "Modo avanzado activo: cambiar estos parámetros invalida la comparación directa con la "
+        "muestra etiquetada."
+    )
     with st.sidebar.form("parametros"):
         st.subheader("Conexión")
         project = st.text_input(
@@ -49,6 +124,13 @@ def render_settings_form(defaults: Settings) -> Settings:
 
         with st.expander("Detección (Sentinel-2 + DEM)", expanded=True):
             d = current.deteccion
+            variant_mode = st.radio(
+                "Variante de contexto activa",
+                ["B", "B2"],
+                index=0 if d.variant_mode == "B" else 1,
+                horizontal=True,
+                format_func=lambda v: "B (línea base v1)" if v == "B" else "B2 (mejorada v2)",
+            )
             threshold_mode = st.radio(
                 "Umbral de ΔNDVI",
                 ["adaptativo", "fijo"],
@@ -59,10 +141,10 @@ def render_settings_form(defaults: Settings) -> Settings:
                 "cada clase de pendiente (las laderas tienen menos ruido y caídas más pequeñas).",
             )
             adaptive_k = st.slider(
-                "k (desviaciones, modo adaptativo)", 2.0, 6.0, float(d.adaptive_k), 0.1
+                "k (desviaciones, modo adaptativo)", 2.0, 7.0, float(d.adaptive_k), 0.1
             )
             adaptive_min = st.slider(
-                "Caída mínima (modo adaptativo)", -0.30, -0.03, float(d.adaptive_min_drop), 0.01
+                "Caída mínima (modo adaptativo)", -0.35, -0.03, float(d.adaptive_min_drop), 0.01
             )
             ndvi_drop = st.slider(
                 "Caída de NDVI (modo fijo, ΔNDVI <)", -0.8, -0.05, d.ndvi_drop, 0.01
@@ -91,6 +173,9 @@ def render_settings_form(defaults: Settings) -> Settings:
                 d.max_recovery,
                 0.05,
                 help="Fracción del NDVI perdido que se recupera al año siguiente.",
+            )
+            require_persistence = st.checkbox(
+                "Exigir persistencia como filtro", d.require_persistence
             )
             min_patch = st.number_input(
                 "Unidad mínima (píxeles de 10 m conectados)", 0, 200, d.min_patch_pixels
@@ -121,8 +206,14 @@ def render_settings_form(defaults: Settings) -> Settings:
                 "Cobertura mínima (por debajo: excluido)", 0.0, 1.0, q.caution_coverage, 0.05
             )
 
-        with st.expander("Nubes (Sentinel-2)"):
+        with st.expander("Nubes y compuesto (Sentinel-2)"):
             s2 = current.sentinel2
+            composite_opts = ["mediana", "max_ndvi", "p75", "p90"]
+            composite = st.selectbox(
+                "Tipo de compuesto anual",
+                composite_opts,
+                index=composite_opts.index(s2.composite),
+            )
             scene_cloud = st.slider(
                 "% máximo de nubes por escena", 10, 100, int(s2.scene_cloud_max)
             )
@@ -155,9 +246,10 @@ def render_settings_form(defaults: Settings) -> Settings:
 
     if submitted:
         try:
-            st.session_state[_APPLIED_KEY] = Settings(
+            st.session_state[_APPLIED_KEY] = replace(
+                current,
+                app=AppConfig(modo_avanzado=True),
                 gee=GeeConfig(project=project.strip()),
-                aoi=current.aoi,
                 periodo=PeriodConfig(year_start, year_end),
                 sentinel2=Sentinel2Config(
                     scene_cloud_max=scene_cloud,
@@ -165,6 +257,7 @@ def render_settings_form(defaults: Settings) -> Settings:
                     mask_shadows=mask_shadows,
                     cloud_mask=cloud_mask,
                     cs_threshold=cs_threshold,
+                    composite=composite,
                 ),
                 calidad=QualityConfig(int(min_obs), int(min_scenes), reliable, caution),
                 deteccion=DetectionConfig(
@@ -182,10 +275,13 @@ def render_settings_form(defaults: Settings) -> Settings:
                     threshold_mode=threshold_mode,
                     adaptive_k=float(adaptive_k),
                     adaptive_min_drop=float(adaptive_min),
+                    require_persistence=require_persistence,
+                    variant_mode=variant_mode,
                 ),
                 sentinel1=Sentinel1Config(orbit, change_db, current.sentinel1.speckle_radius_m),
-                eventos=current.eventos,
             )
         except ConfigError as exc:
             st.sidebar.error(f"Parámetro inválido: {exc}")
-    return applied_settings(defaults)
+    updated = applied_settings(defaults)
+    _method_card(updated)
+    return updated, True

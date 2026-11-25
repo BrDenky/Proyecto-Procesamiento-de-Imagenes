@@ -18,6 +18,7 @@ class AppContext:
     qualities: dict[int, Quality]
     pairs: tuple[YearPair, ...]  # pares consecutivos de la serie
     selected_pair: YearPair | None
+    advanced_mode: bool = False
 
     @property
     def aoi_key(self) -> str:

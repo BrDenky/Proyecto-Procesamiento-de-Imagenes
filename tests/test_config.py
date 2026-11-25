@@ -62,10 +62,48 @@ def test_settings_are_hashable_for_caching():
 def test_threshold_mode_validation():
     import pytest
 
-    from deslizamientos.config import ConfigError, DetectionConfig
+    from deslizamientos.config import (
+        AppConfig,
+        ConfigError,
+        DetectionConfig,
+        Sentinel2Config,
+        VariantB2Config,
+    )
 
     assert DetectionConfig().threshold_mode == "adaptativo"
     assert DetectionConfig().adaptive_k == 5.5
-    for bad in ({"threshold_mode": "otro"}, {"adaptive_k": 0}, {"adaptive_min_drop": 0.1}):
+    assert DetectionConfig().variant_mode == "B"
+    assert Sentinel2Config().composite == "mediana"
+    assert AppConfig().modo_avanzado is False
+    assert VariantB2Config().composite in ("mediana", "max_ndvi", "p75", "p90")
+    for bad in (
+        {"threshold_mode": "otro"},
+        {"adaptive_k": 0},
+        {"adaptive_min_drop": 0.1},
+        {"variant_mode": "C"},
+    ):
         with pytest.raises(ConfigError):
             DetectionConfig(**bad)
+    with pytest.raises(ConfigError):
+        Sentinel2Config(composite="min")
+    with pytest.raises(ConfigError):
+        VariantB2Config(slope_mode="otro")
+
+
+def test_method_check_uses_variant_of_the_sample():
+    from dataclasses import replace
+
+    from deslizamientos.config import load_settings
+    from deslizamientos.domain.runlog import method_differences
+
+    settings = load_settings()
+    saved_b2 = replace(settings, deteccion=replace(settings.deteccion, variant_mode="B2")).to_dict()
+    # Una muestra B2 no se marca como cambiada porque la app muestre B por defecto…
+    assert method_differences(saved_b2, settings) == []
+    # …pero sí si cambian los parámetros de B2.
+    saved_b2["variante_b2"]["slope_min_deg"] = 99.0
+    assert any("variante_b2.slope_min_deg" in d for d in method_differences(saved_b2, settings))
+    # Una muestra B no compara la sección de B2.
+    saved_b = settings.to_dict()
+    saved_b["variante_b2"]["slope_min_deg"] = 99.0
+    assert method_differences(saved_b, settings) == []

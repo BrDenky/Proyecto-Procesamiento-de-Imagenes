@@ -123,19 +123,35 @@ def cmd_auditoria(args: argparse.Namespace) -> int:
     return 0
 
 
+def _excluded_points(paths: list[str]) -> list[tuple[float, float]]:
+    from deslizamientos.domain.validation import samples_from_csv
+
+    points: list[tuple[float, float]] = []
+    for path in paths:
+        csv_path = Path(path)
+        if not csv_path.exists():
+            raise SystemExit(f"No existe la muestra a excluir: {csv_path}")
+        points += [(s.lat, s.lon) for s in samples_from_csv(csv_path.read_text(encoding="utf-8-sig"))]
+    return points
+
+
 def cmd_muestra(args: argparse.Namespace) -> int:
     import json
+    from dataclasses import replace
 
     from deslizamientos.domain.runlog import write_run_metadata
     from deslizamientos.domain.validation import (
         SampleDesign,
         Stratum,
+        filter_far_from,
         samples_to_csv,
         samples_to_kml,
     )
     from deslizamientos.gee import validation as gv
 
-    stem = Path(args.carpeta) / f"muestra_{args.desde}_{args.hasta}"
+    prefijo = getattr(args, "prefijo", "muestra") or "muestra"
+    variante = getattr(args, "variante", "B") or "B"
+    stem = Path(args.carpeta) / f"{prefijo}_{args.desde}_{args.hasta}"
     existing = stem.with_suffix(".csv")
     if existing.exists() and not args.sobrescribir:
         from deslizamientos.domain.validation import labeling_progress, samples_from_csv
@@ -148,25 +164,50 @@ def cmd_muestra(args: argparse.Namespace) -> int:
         return 1
 
     settings, analysis = _bootstrap(args)
+    if variante == "B2" and settings.deteccion.variant_mode != "B2":
+        from deslizamientos.gee.analysis import Analysis
+
+        settings = replace(settings, deteccion=replace(settings.deteccion, variant_mode="B2"))
+        analysis = Analysis(settings, analysis.aoi_source)
     _, qualities = _coverage(analysis, settings)
     pair = custom_pair(args.desde, args.hasta, qualities, list(qualities))
-    change = analysis.pair_change(pair)
+    change = analysis.pair_change(pair, variant=variante)
     n = {Stratum.BOTH: args.n_ab, Stratum.A_ONLY: args.n_a, Stratum.NONE: args.n_ninguna}
-    log.info("Sorteando %s puntos en %s…", sum(n.values()), pair.label)
+    excluded = _excluded_points(getattr(args, "excluir", None) or [])
+    min_dist = float(getattr(args, "distancia_min", 100.0) or 0.0)
+    # Con exclusión se sortean puntos de más y luego se recorta cada estrato a lo pedido.
+    n_draw = (
+        {h: (k + max(5, k // 5) if k else 0) for h, k in n.items()} if excluded else n
+    )
+    log.info("Sorteando %s puntos (%s) en %s…", sum(n_draw.values()), variante, pair.label)
     samples = gv.stratified_sample(
         change,
         analysis.terrain,
         analysis.pair_confounders(pair),
         analysis.aoi,
-        n,
+        n_draw,
         pair.label,
         seed=args.semilla,
         block_km=args.bloque_km,
         test_fraction=args.fraccion_prueba,
     )
+    if excluded:
+        samples, dropped = filter_far_from(samples, excluded, min_dist, n, seed=args.semilla)
+        print(
+            f"Excluidos {dropped} puntos a menos de {min_dist:.0f} m de {len(excluded)} puntos "
+            "ya etiquetados."
+        )
+    if prefijo != "muestra":
+        tag = prefijo.removeprefix("muestra_")
+        samples = [replace(s, id=f"{tag}-{s.id}") for s in samples]
+    scale = (
+        settings.variante_b2.stats_scale
+        if variante == "B2"
+        else settings.deteccion.stats_scale
+    )
     design = SampleDesign(
         pair_label=pair.label,
-        stratum_area_km2=gv.stratum_areas(change, analysis.aoi, settings.deteccion.stats_scale),
+        stratum_area_km2=gv.stratum_areas(change, analysis.aoi, scale),
         n_requested=n,
         seed=args.semilla,
         block_km=args.bloque_km,
@@ -356,6 +397,23 @@ def cmd_sngr(args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_enriquecer(args: argparse.Namespace) -> int:
+    from deslizamientos.domain.validation import samples_from_csv, samples_to_csv
+    from deslizamientos.gee import validation as gv
+
+    csv_path = Path(args.muestra)
+    samples = samples_from_csv(csv_path.read_text(encoding="utf-8-sig"))
+    settings, analysis = _bootstrap(args)
+    _, qualities = _coverage(analysis, settings)
+    series = consecutive_pairs(qualities, include_caution=True)
+    pair = custom_pair(args.desde, args.hasta, qualities, list(qualities))
+    log.info("Enriqueciendo %d puntos de %s en Earth Engine…", len(samples), csv_path.name)
+    enriched = gv.enrich_samples(analysis, pair, series, samples, scale=args.escala)
+    csv_path.write_text(samples_to_csv(enriched), encoding="utf-8")
+    print(f"{len(enriched)} puntos enriquecidos en {csv_path}")
+    return 0
+
+
 def cmd_precalcular(args: argparse.Namespace) -> int:
     from deslizamientos import precompute
 
@@ -407,7 +465,20 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--bloque-km", type=float, default=5.0)
     p.add_argument("--fraccion-prueba", type=float, default=0.5)
     p.add_argument("--carpeta", default="data/validacion")
+    p.add_argument("--prefijo", default="muestra", help="Prefijo de salida (p. ej. muestra_confirmacion_v2).")
+    p.add_argument("--variante", default="B", choices=["B", "B2"], help="Variante para estratificar.")
     p.add_argument("--sobrescribir", action="store_true", help="Reemplazar una muestra existente.")
+    p.add_argument(
+        "--excluir",
+        action="append",
+        help="CSV de una muestra anterior cuyos puntos no se deben repetir (se puede repetir).",
+    )
+    p.add_argument(
+        "--distancia-min",
+        type=float,
+        default=100.0,
+        help="Distancia mínima (m) a los puntos excluidos.",
+    )
     p.set_defaults(func=cmd_muestra)
 
     p = sub.add_parser("validar", help="Métricas de A y B a partir de una muestra etiquetada.")
@@ -451,6 +522,16 @@ def build_parser() -> argparse.ArgumentParser:
     )
     p.add_argument("--semilla", type=int, default=42)
     p.set_defaults(func=cmd_sngr)
+
+    p = sub.add_parser(
+        "enriquecer",
+        help="Muestrear atributos adicionales (HAND, JRC, Dynamic World, dNBR, etc.) sobre una muestra.",
+    )
+    p.add_argument("--muestra", required=True, help="CSV de muestra existente.")
+    p.add_argument("--desde", type=int, required=True)
+    p.add_argument("--hasta", type=int, required=True)
+    p.add_argument("--escala", type=int, default=10)
+    p.set_defaults(func=cmd_enriquecer)
 
     p = sub.add_parser(
         "precalcular",

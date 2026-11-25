@@ -66,12 +66,18 @@ class PeriodConfig:
 
 
 @dataclass(frozen=True)
+class AppConfig:
+    modo_avanzado: bool = False
+
+
+@dataclass(frozen=True)
 class Sentinel2Config:
     scene_cloud_max: float = 70
     cloud_prob_thresh: float = 40  # solo con cloud_mask = "s2cloudless"
     mask_shadows: bool = True
     cloud_mask: str = "cloudscore_plus"  # "cloudscore_plus" (recomendado) o "s2cloudless"
     cs_threshold: float = 0.60  # Cloud Score+: píxel limpio si cs_cdf >= umbral
+    composite: str = "mediana"  # "mediana", "max_ndvi", "p75" o "p90"
 
     def __post_init__(self) -> None:
         _check(0 < self.scene_cloud_max <= 100, "scene_cloud_max debe estar en (0, 100].")
@@ -81,6 +87,10 @@ class Sentinel2Config:
             "cloud_mask debe ser 'cloudscore_plus' o 's2cloudless'.",
         )
         _check(0 < self.cs_threshold < 1, "cs_threshold debe estar en (0, 1).")
+        _check(
+            self.composite in ("mediana", "max_ndvi", "p75", "p90"),
+            "composite debe ser 'mediana', 'max_ndvi', 'p75' o 'p90'.",
+        )
 
 
 @dataclass(frozen=True)
@@ -117,6 +127,8 @@ class DetectionConfig:
     threshold_mode: str = "adaptativo"
     adaptive_k: float = 5.5
     adaptive_min_drop: float = -0.15  # caída mínima exigida aunque el ruido sea muy bajo
+    require_persistence: bool = False
+    variant_mode: str = "B"  # "B" (línea base v1) o "B2" (variante mejorada v2)
 
     def __post_init__(self) -> None:
         _check(-2 <= self.ndvi_drop < 0, "ndvi_drop debe ser negativo (caída de NDVI).")
@@ -128,10 +140,69 @@ class DetectionConfig:
         _check(-1 <= self.adaptive_min_drop < 0, "adaptive_min_drop debe ser negativo.")
         _check(0 <= self.slope_min_deg < 90, "slope_min_deg debe estar en [0, 90).")
         _check(-1 <= self.ndvi_pre_min <= 1, "ndvi_pre_min debe estar en [-1, 1].")
-        _check(-2 <= self.bsi_increase_min <= 2, "bsi_increase_min debe estar en [-2, 2].")
+        _check(-2 <= self.bsi_increase_min <= 2, "bsi_increase_min debe ser [-2, 2].")
         _check(0 < self.max_recovery <= 1, "max_recovery debe estar en (0, 1].")
         _check(0 <= self.min_patch_pixels <= 1024, "min_patch_pixels debe estar en [0, 1024].")
         _check(self.stats_scale in (10, 20, 30, 60, 100), "stats_scale debe ser 10/20/30/60/100.")
+        _check(self.variant_mode in ("B", "B2"), "variant_mode debe ser 'B' o 'B2'.")
+
+
+@dataclass(frozen=True)
+class VariantB2Config:
+    """Parámetros de la variante mejorada B2 (calibrados en Fases 1 y 2)."""
+
+    composite: str = "mediana"  # "mediana", "max_ndvi", "p75", "p90"
+    cs_threshold: float = 0.70
+    min_obs: int = 3
+    threshold_mode: str = "adaptativo"  # "adaptativo", "fijo", "rdndvi"
+    adaptive_k: float = 5.5
+    adaptive_min_drop: float = -0.15
+    ndvi_drop: float = -0.25
+    rdndvi_drop: float = -0.15
+    slope_min_deg: float = 17.0
+    slope_mode: str = "p90_30m"  # "pixel", "p90_30m", "max_30m"
+    ndvi_pre_min: float = 0.55
+    hand_min_m: float = 0.0
+    jrc_water_margin_m: float = 20.0  # < 0 desactivado; 0, 20, 30 m activo
+    dw_crops_max: float = 0.30  # >= 1 desactivado; < 1 excluye dw_crops_pair > umbral
+    exclude_burned: bool = True
+    dnbr_burn_min: float = 0.15  # >= 1 desactivado; excluye si dNBR > umbral (& elev >= dnbr_elev_min)
+    dnbr_elev_min: float = 2600.0
+    elev_max: float = 9000.0  # >= 9000 desactivado
+    require_persistence: bool = False
+    max_recovery: float = 0.50
+    min_patch_pixels: int = 8
+    bsi_increase_min: float = 0.15
+    exclude_water: bool = True
+    exclude_builtup: bool = True
+    exclude_cropland: bool = False
+    stats_scale: int = 30
+
+    def __post_init__(self) -> None:
+        _check(
+            self.composite in ("mediana", "max_ndvi", "p75", "p90"),
+            "variante_b2.composite inválido.",
+        )
+        _check(0 < self.cs_threshold < 1, "variante_b2.cs_threshold debe estar en (0, 1).")
+        _check(self.min_obs >= 1, "variante_b2.min_obs debe ser >= 1.")
+        _check(
+            self.threshold_mode in ("adaptativo", "fijo", "rdndvi"),
+            "variante_b2.threshold_mode debe ser 'adaptativo', 'fijo' o 'rdndvi'.",
+        )
+        _check(0 < self.adaptive_k <= 10, "variante_b2.adaptive_k debe estar en (0, 10].")
+        _check(-1 <= self.adaptive_min_drop < 0, "variante_b2.adaptive_min_drop debe ser negativo.")
+        _check(-2 <= self.ndvi_drop < 0, "variante_b2.ndvi_drop debe ser negativo.")
+        _check(-2 <= self.rdndvi_drop < 0, "variante_b2.rdndvi_drop debe ser negativo.")
+        _check(0 <= self.slope_min_deg < 90, "variante_b2.slope_min_deg debe estar en [0, 90).")
+        _check(
+            self.slope_mode in ("pixel", "p90_30m", "max_30m"),
+            "variante_b2.slope_mode debe ser 'pixel', 'p90_30m' o 'max_30m'.",
+        )
+        _check(-1 <= self.ndvi_pre_min <= 1, "variante_b2.ndvi_pre_min debe estar en [-1, 1].")
+        _check(0 <= self.hand_min_m <= 1000, "variante_b2.hand_min_m debe estar en [0, 1000].")
+        _check(0 < self.max_recovery <= 1, "variante_b2.max_recovery debe estar en (0, 1].")
+        _check(0 <= self.min_patch_pixels <= 1024, "variante_b2.min_patch_pixels debe estar en [0, 1024].")
+        _check(self.stats_scale in (10, 20, 30, 60, 100), "variante_b2.stats_scale inválido.")
 
 
 @dataclass(frozen=True)
@@ -182,12 +253,14 @@ class SngrConfig:
 
 @dataclass(frozen=True)
 class Settings:
+    app: AppConfig = field(default_factory=AppConfig)
     gee: GeeConfig = field(default_factory=GeeConfig)
     aoi: AoiConfig = field(default_factory=AoiConfig)
     periodo: PeriodConfig = field(default_factory=PeriodConfig)
     sentinel2: Sentinel2Config = field(default_factory=Sentinel2Config)
     calidad: QualityConfig = field(default_factory=QualityConfig)
     deteccion: DetectionConfig = field(default_factory=DetectionConfig)
+    variante_b2: VariantB2Config = field(default_factory=VariantB2Config)
     sentinel1: Sentinel1Config = field(default_factory=Sentinel1Config)
     eventos: EventsConfig = field(default_factory=EventsConfig)
     sngr: SngrConfig = field(default_factory=SngrConfig)
