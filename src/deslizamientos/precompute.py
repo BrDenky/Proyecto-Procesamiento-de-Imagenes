@@ -106,13 +106,19 @@ def run(settings: Settings, wayback: bool = True, audit: bool = True) -> int:
             )
 
     if wayback:
-        _precompute_wayback(services, series)
+        _precompute_wayback(services, series, settings, aoi.key)
     print(f"Listo en {(time.perf_counter() - t_start) / 60:.1f} min. Archivos: {store.summary()}")
     return 0
 
 
-def _precompute_wayback(services, series) -> None:
-    """Fechas de imágenes Wayback de cada punto de las muestras existentes."""
+def _precompute_wayback(services, series, settings, aoi_key) -> None:
+    """Imágenes para etiquetar cada punto de las muestras existentes.
+
+    Fechas de captura Wayback, las dos imágenes fijas que la pantalla propone por defecto
+    (antes/después) y las miniaturas Sentinel-2 del par: así el etiquetado no espera a la red.
+    """
+    from deslizamientos.imagery import wayback as wb
+
     folder = PROJECT_ROOT / "data" / "validacion"
     year_now = date.today().year
     for csv_path in sorted(folder.glob("muestra_*_*.csv")):
@@ -122,14 +128,25 @@ def _precompute_wayback(services, series) -> None:
             y0, y1 = (int(x) for x in csv_path.stem.split("_")[1:3])
         except ValueError:
             continue
-        if not any(p.year_from == y0 and p.year_to == y1 for p in series):
+        pair = next((p for p in series if p.year_from == y0 and p.year_to == y1), None)
+        if pair is None:
             continue
         samples = samples_from_csv(csv_path.read_text(encoding="utf-8-sig"))
         t0 = time.perf_counter()
 
-        def fetch(s, y0=y0):
+        def fetch(s, y0=y0, y1=y1, pair=pair):
+            lat, lon = round(s.lat, 6), round(s.lon, 6)
             try:
-                services.wayback_captures(round(s.lat, 6), round(s.lon, 6), y0 - 3, year_now)
+                caps = [
+                    c
+                    for c in services.wayback_captures(lat, lon, y0 - 3, year_now)
+                    if c.resolution_m <= 1.2
+                ]
+                if caps:
+                    before, after = wb.default_pair(caps, y0, y1)
+                    for cap in {before or caps[0], after or caps[-1]}:
+                        services.wayback_snapshot(cap.release.tile_url, lat, lon)
+                services.thumbnail_images(settings, aoi_key, pair, lat, lon)
                 return True
             except Exception:  # red caída: ese punto se consultará al etiquetar
                 return False
@@ -137,6 +154,6 @@ def _precompute_wayback(services, series) -> None:
         with ThreadPoolExecutor(max_workers=4) as pool:
             ok = sum(pool.map(fetch, samples))
         print(
-            f"  ✓ Wayback {Path(csv_path).name}: {ok}/{len(samples)} puntos "
+            f"  ✓ Imágenes para etiquetar {Path(csv_path).name}: {ok}/{len(samples)} puntos "
             f"({time.perf_counter() - t0:.0f} s)"
         )

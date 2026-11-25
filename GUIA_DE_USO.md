@@ -120,6 +120,12 @@ etiqueta. La pestaña muestra 🔒 si el método coincide con el de la muestra y
 captura**: elija en *Antes* una anterior a fines de 2019 y en *Después* una posterior a
 enero de 2020 (la app las propone sola). Si no hay imagen posterior, la app lo avisa: use
 Google Earth Pro o marque *Incierto*. Las fechas usadas se guardan en las notas del punto.
+**Modo rápido**: un clic (o una tecla) guarda y pasa al siguiente punto, ~0,6 s por punto.
+Teclas: **D** deslizamiento · **N** no es deslizamiento · **I** incierto · **1–9** causa del
+cambio (elíjala antes de N) · **← →** anterior/siguiente · **Z** deshacer. Los puntos aparecen en
+orden barajado para no ver seguidos los del mismo estrato. Si no hay imagen de alta resolución
+posterior al cambio, abra el enlace de Google Earth (tiene otras fechas) antes de marcar *Incierto*.
+
 Hay que responder:
 
 - **Deslizamiento:** se ve una cicatriz en la ladera (tierra o roca expuesta, forma alargada

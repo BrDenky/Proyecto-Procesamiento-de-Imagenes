@@ -189,3 +189,90 @@ def _safe_capture(release: Release, lat: float, lon: float) -> Capture | None:
         return fetch_capture(release, lat, lon)
     except WaybackError:
         return None  # una versión caída no impide usar las demás
+
+
+# --- Imagen fija alrededor de un punto ---------------------------------------------------------
+
+TILE_SIZE = 256
+EARTH_CIRCUMFERENCE_M = 40_075_016.686
+
+
+def tile_position(lat: float, lon: float, zoom: int) -> tuple[float, float]:
+    """Posición (x, y) en unidades de tesela Web Mercator, con decimales."""
+    import math
+
+    n = 2**zoom
+    lat_r = math.radians(lat)
+    x = (lon + 180.0) / 360.0 * n
+    y = (1.0 - math.asinh(math.tan(lat_r)) / math.pi) / 2.0 * n
+    return x, y
+
+
+def meters_per_pixel(lat: float, zoom: int) -> float:
+    import math
+
+    return EARTH_CIRCUMFERENCE_M * math.cos(math.radians(lat)) / (TILE_SIZE * 2**zoom)
+
+
+def snapshot(
+    tile_url: str,
+    lat: float,
+    lon: float,
+    size_m: float = 600,
+    zoom: int = 17,
+    marker_radius_m: float = 50,
+    fetch=None,
+) -> bytes:
+    """PNG de ``size_m`` × ``size_m`` centrado en el punto, armado con teselas de Wayback.
+
+    Dibuja el punto (rojo) y un círculo de ``marker_radius_m`` (amarillo). Las teselas que no
+    se pueden descargar quedan en gris. ``fetch(url) -> bytes`` permite inyectar la descarga
+    (pruebas); por defecto usa urllib.
+    """
+    import io
+    import math
+
+    from PIL import Image, ImageDraw
+
+    fetch = fetch or _get_bytes
+    mpp = meters_per_pixel(lat, zoom)
+    half_px = size_m / mpp / 2
+    fx, fy = tile_position(lat, lon, zoom)
+    cx, cy = fx * TILE_SIZE, fy * TILE_SIZE  # píxel global del punto
+    x0, y0 = math.floor((cx - half_px) / TILE_SIZE), math.floor((cy - half_px) / TILE_SIZE)
+    x1, y1 = math.floor((cx + half_px) / TILE_SIZE), math.floor((cy + half_px) / TILE_SIZE)
+    canvas = Image.new(
+        "RGB", ((x1 - x0 + 1) * TILE_SIZE, (y1 - y0 + 1) * TILE_SIZE), (128, 128, 128)
+    )
+
+    def load(tx: int, ty: int):
+        url = tile_url.replace("{z}", str(zoom)).replace("{x}", str(tx)).replace("{y}", str(ty))
+        try:
+            return tx, ty, Image.open(io.BytesIO(fetch(url))).convert("RGB")
+        except Exception:  # tesela ausente o red caída: queda gris
+            return tx, ty, None
+
+    tiles = [(tx, ty) for tx in range(x0, x1 + 1) for ty in range(y0, y1 + 1)]
+    with ThreadPoolExecutor(max_workers=8) as pool:
+        for tx, ty, img in pool.map(lambda t: load(*t), tiles):
+            if img is not None:
+                canvas.paste(img, ((tx - x0) * TILE_SIZE, (ty - y0) * TILE_SIZE))
+
+    px, py = cx - x0 * TILE_SIZE, cy - y0 * TILE_SIZE
+    crop = canvas.crop(
+        (round(px - half_px), round(py - half_px), round(px + half_px), round(py + half_px))
+    )
+    draw = ImageDraw.Draw(crop)
+    c = crop.width / 2
+    r = marker_radius_m / mpp
+    draw.ellipse((c - r, c - r, c + r, c + r), outline=(255, 230, 0), width=2)
+    draw.ellipse((c - 5, c - 5, c + 5, c + 5), outline=(255, 0, 0), width=3)
+    out = io.BytesIO()
+    crop.save(out, format="PNG", optimize=True)
+    return out.getvalue()
+
+
+def _get_bytes(url: str) -> bytes:
+    request = urllib.request.Request(url, headers={"User-Agent": USER_AGENT})
+    with urllib.request.urlopen(request, timeout=TIMEOUT_S) as response:
+        return response.read()

@@ -1,5 +1,7 @@
 from datetime import date
 
+import pytest
+
 from deslizamientos.imagery import wayback as w
 
 CONFIG = {
@@ -67,3 +69,29 @@ def test_distinct_and_default_pair():
     before, after = w.default_pair(distinct, 2021, 2022)
     assert before.date == date(2020, 8, 13) and after.date == date(2022, 8, 27)
     assert w.default_pair(distinct, 2022, 2023) == (distinct[1], None)
+
+
+def test_tile_math():
+    x, y = w.tile_position(0.0, 0.0, 1)
+    assert (x, y) == (1.0, 1.0)  # el origen está en la esquina de las 4 teselas del zoom 1
+    assert w.meters_per_pixel(0.0, 17) == pytest.approx(1.194, abs=0.001)
+
+
+def test_snapshot_size_and_missing_tiles():
+    import io
+
+    from PIL import Image
+
+    def fake_fetch(url):
+        if url.endswith("/0"):  # algunas teselas fallan
+            raise OSError("sin tesela")
+        buf = io.BytesIO()
+        Image.new("RGB", (256, 256), (0, 120, 0)).save(buf, format="PNG")
+        return buf.getvalue()
+
+    png = w.snapshot("https://t/{z}/{y}/{x}", 0.35, -78.5, size_m=600, fetch=fake_fetch)
+    img = Image.open(io.BytesIO(png))
+    side = 600 / w.meters_per_pixel(0.35, 17)
+    assert abs(img.width - side) <= 2 and img.width == img.height
+    assert img.getpixel((5, 5)) in ((0, 120, 0), (128, 128, 128))
+    assert img.getpixel((img.width // 2 + 5, img.height // 2)) == (255, 0, 0)  # borde del punto

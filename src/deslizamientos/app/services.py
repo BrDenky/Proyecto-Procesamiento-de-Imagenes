@@ -554,3 +554,32 @@ def wayback_captures(lat: float, lon: float, year_from: int, year_to: int) -> li
     from deslizamientos.imagery import wayback
 
     return wayback.captures_at(lat, lon, year_from, year_to, wayback_releases())
+
+
+@st.cache_data(show_spinner=False, max_entries=512)
+@store.disk_cached("wayback_imagen")
+def wayback_snapshot(tile_url: str, lat: float, lon: float) -> bytes:
+    """Imagen fija (PNG) de 600 m alrededor del punto con una versión de Wayback."""
+    from deslizamientos.imagery import wayback
+
+    return wayback.snapshot(tile_url, lat, lon)
+
+
+@st.cache_data(show_spinner=False, max_entries=512)
+@store.disk_cached("miniatura_s2")
+def _thumbnail_images(
+    settings: Settings, aoi_key: str, pair: YearPair, lat: float, lon: float
+) -> tuple[bytes, bytes]:
+    from deslizamientos.imagery.wayback import _get_bytes
+
+    pre_url, post_url = _thumbnails(settings, aoi_key, pair, lat, lon)
+    return _get_bytes(pre_url), _get_bytes(post_url)
+
+
+def thumbnail_images(
+    settings: Settings, aoi_key: str, pair: YearPair, lat: float, lon: float
+) -> tuple[bytes, bytes]:
+    """Miniaturas Sentinel-2 antes/después como PNG (guardadas en disco, carga instantánea)."""
+    return _thumbnail_images(
+        _only(settings, "sentinel2"), aoi_key, pair, round(lat, 6), round(lon, 6)
+    )

@@ -11,12 +11,12 @@ Flujo en tres pasos (revisión de literatura, secciones 6.2 y 6.4):
 
 from __future__ import annotations
 
+import hashlib
 import json
 from pathlib import Path
 
 import pandas as pd
 import streamlit as st
-from streamlit_folium import st_folium
 
 from deslizamientos.config import PROJECT_ROOT
 from deslizamientos.domain import agreement
@@ -27,9 +27,10 @@ from deslizamientos.domain.validation import (
     CALIBRATION,
     CAUSES,
     CHANGE_INDICES,
-    LABELS,
+    LANDSLIDE,
     NOT_LANDSLIDE,
     TEST,
+    UNCERTAIN,
     BinaryMetrics,
     Evaluation,
     SampleDesign,
@@ -47,7 +48,7 @@ from deslizamientos.domain.validation import (
     threshold_sweep,
 )
 
-from .. import charts, maps, services
+from .. import charts, services
 from ..context import AppContext
 from . import sngr_reference
 
@@ -227,23 +228,279 @@ def _step_label(ctx: AppContext, pair: YearPair, samples: list[ValidationSample]
     if not samples:
         st.info("Primero genere una muestra en el paso 1.")
         return
+    _label_fragment(ctx, pair)
+
+
+@st.fragment
+def _label_fragment(ctx: AppContext, pair: YearPair) -> None:
+    """Etiquetado rápido: un clic (o una tecla) guarda la etiqueta y pasa al siguiente punto.
+
+    Es un fragmento: los clics solo vuelven a ejecutar esta sección, no las 8 pestañas.
+    """
+    samples, _ = _load(pair)
+    if not samples:
+        st.info("Primero genere una muestra en el paso 1.")
+        return
     progress = labeling_progress(samples)
     st.progress(
         progress["etiquetados"] / max(progress["total"], 1),
         text=f"{progress['etiquetados']} de {progress['total']} puntos etiquetados",
     )
+    _import_labels(pair, samples)
 
-    with st.expander("¿Cómo etiquetar? / importar etiquetas hechas en Google Earth Pro"):
-        st.markdown(
-            "- Compare la imagen **antes** y **después** y la imagen de alta resolución. Marque "
-            "*Deslizamiento* solo si ve una cicatriz en ladera (suelo o roca expuestos, forma "
-            "alargada pendiente abajo, depósito al pie). Si no puede decidir, use *Incierto*.\n"
-            "- Indique la **causa** del cambio aunque no sea un deslizamiento (quema, tala, "
-            "cultivo, vía...): así se documentan las muestras negativas de confusión.\n"
-            "- Para ver imágenes históricas de alta resolución, abra el KML (paso 1) en **Google "
-            "Earth Pro** y use el reloj de *imágenes históricas*; anote las etiquetas en el CSV "
-            "(columnas `etiqueta`, `causa`) e impórtelo aquí."
+    c1, c2, c3 = st.columns([2, 1, 1])
+    interpreter = c1.text_input(
+        "Intérprete", value=st.session_state.get("interpreter", ""), key="label_interpreter"
+    )
+    st.session_state["interpreter"] = interpreter  # se conserva entre pasos
+    only_pending = c2.toggle("Solo pendientes", value=True, key="label_only_pending")
+    show_model = c3.toggle(
+        "Ver datos del modelo",
+        value=False,
+        help="Ocultos por defecto: la referencia debe ser independiente del modelo.",
+    )
+
+    # Orden barajado (fijo): el orden de la muestra agrupa los estratos y podría sesgar.
+    ordered = sorted(samples, key=lambda s: hashlib.sha256(s.id.encode()).hexdigest())
+    pool = [s for s in ordered if s.label is None] if only_pending else ordered
+    if not pool:
+        st.success("¡Todos los puntos están etiquetados! Vea el paso 3.")
+        _downloads(pair, samples)
+        _second_review(pair, samples)
+        return
+    ids = [s.id for s in pool]
+    current = st.session_state.get("label_current")
+    if current not in ids:
+        current = ids[0]
+    idx = ids.index(current)
+    sample = pool[idx]
+
+    left, right = st.columns([3, 1])
+    with left:
+        wayback_note = _images(ctx, pair, sample)
+    with right:
+        st.markdown(f"**{sample.id}** · {idx + 1} de {len(pool)}")
+        st.caption(f"({sample.lat:.5f}, {sample.lon:.5f}) · partición *{sample.split}*")
+        st.caption(
+            f"Pendiente {_fmt(sample.attrs.get('slope'), 0)}° · "
+            f"{_fmt(sample.attrs.get('elevation'), 0)} m · "
+            f"{WORLDCOVER_NAMES.get(int(sample.attrs.get('landcover') or 0), '—')}"
         )
+        if show_model:
+            st.caption(
+                f"Modelo: {sample.stratum.label} · ΔNDVI {_fmt(sample.attrs.get('dNDVI'), 3)} · "
+                f"quema {'sí' if sample.attrs.get('burned') else 'no'}"
+            )
+        _cause_buttons(sample)
+        st.text_input("Notas (opcional)", key=f"label_notes_{sample.id}")
+
+        nav = {"pair": pair, "ids": ids, "idx": idx, "only_pending": only_pending}
+        save_args = {**nav, "sample_id": sample.id, "wayback_note": wayback_note}
+        st.markdown("**Etiqueta**")
+        for text, label, kind, key in (
+            ("Deslizamiento  [D]", LANDSLIDE, "primary", "D"),
+            ("No es deslizamiento  [N]", NOT_LANDSLIDE, "secondary", "N"),
+            ("Incierto  [I]", UNCERTAIN, "secondary", "I"),
+        ):
+            st.button(
+                text,
+                type=kind,
+                width="stretch",
+                shortcut=key,
+                on_click=_on_label,
+                kwargs={**save_args, "label": label},
+            )
+        n1, n2, n3 = st.columns(3)
+        n1.button(
+            "←",
+            help="Anterior [←]",
+            width="stretch",
+            shortcut="Left",
+            disabled=idx == 0,
+            on_click=_go_to,
+            args=(ids[idx - 1] if idx else None,),
+        )
+        n2.button(
+            "→",
+            help="Saltar [→]",
+            width="stretch",
+            shortcut="Right",
+            disabled=idx + 1 >= len(ids),
+            on_click=_go_to,
+            args=(ids[idx + 1] if idx + 1 < len(ids) else None,),
+        )
+        n3.button(
+            "↶",
+            help="Deshacer la última etiqueta [Z]",
+            width="stretch",
+            shortcut="Z",
+            disabled=not st.session_state.get("label_history"),
+            on_click=_on_undo,
+            args=(pair,),
+        )
+        if sample.label:
+            st.caption(f"Etiqueta actual: **{LABEL_TEXT[sample.label]}** · {sample.cause}")
+        st.caption(
+            "Teclas: **D / N / I** etiquetan y pasan al siguiente · **1–9** causa · "
+            "**← →** moverse · **Z** deshacer. (Fuera de los cuadros de texto.)"
+        )
+
+    with st.expander("¿Cómo etiquetar?"):
+        st.markdown(
+            "- **Deslizamiento**: cicatriz en ladera (suelo o roca expuestos, forma alargada "
+            "pendiente abajo, depósito al pie) que aparece entre la imagen *antes* y la *después*.\n"
+            "- **No es deslizamiento**: sin cambio, o el cambio es otra cosa: elija la **causa** "
+            "(quema, tala, cultivo, vía…) antes de etiquetar.\n"
+            "- **Incierto**: no se puede decidir (falta imagen posterior, nubes…). Mejor que adivinar."
+        )
+    _downloads(pair, samples)
+    _second_review(pair, samples)
+
+
+DEFAULT_CAUSE = "sin cambio visible"
+
+
+def _cause_buttons(sample: ValidationSample) -> str:
+    """Causa del cambio con botones 1–9 (por defecto, 'sin cambio visible')."""
+    key = "label_cause"
+    if st.session_state.get("label_cause_for") != sample.id:
+        st.session_state["label_cause_for"] = sample.id
+        st.session_state[key] = sample.cause or DEFAULT_CAUSE
+    st.markdown("**Causa del cambio**")
+    cols = st.columns(3)
+    for i, cause in enumerate(CAUSES):
+        selected = st.session_state[key] == cause
+        cols[i % 3].button(
+            f"{i + 1} · {cause}",
+            key=f"cause_{i}",
+            type="primary" if selected else "secondary",
+            width="stretch",
+            shortcut=str(i + 1),
+            on_click=st.session_state.__setitem__,
+            args=(key, cause),
+        )
+    return st.session_state[key]
+
+
+# --- Callbacks del etiquetado (se ejecutan antes de redibujar el fragmento) --------------------
+
+
+def _go_to(sample_id: str | None) -> None:
+    if sample_id:
+        st.session_state["label_current"] = sample_id
+
+
+def _on_label(
+    pair: YearPair,
+    ids: list[str],
+    idx: int,
+    only_pending: bool,
+    sample_id: str,
+    wayback_note: str,
+    label: str,
+) -> None:
+    """Guarda la etiqueta del punto y pasa al siguiente."""
+    samples, _ = _load(pair)
+    cause = st.session_state.get("label_cause", DEFAULT_CAUSE)
+    if label == LANDSLIDE and cause == DEFAULT_CAUSE:
+        cause = "deslizamiento"
+    notes = st.session_state.get(f"label_notes_{sample_id}", "").strip()
+    text = " | ".join(t for t in (notes, wayback_note) if t)
+    interpreter = st.session_state.get("label_interpreter", "")
+    _save_samples(
+        pair,
+        [s.labeled(label, cause, interpreter, text) if s.id == sample_id else s for s in samples],
+    )
+    st.session_state.setdefault("label_history", []).append(sample_id)
+    if idx + 1 < len(ids):
+        st.session_state["label_current"] = ids[idx + 1]
+    elif only_pending and idx > 0:
+        st.session_state["label_current"] = ids[idx - 1]
+
+
+def _on_undo(pair: YearPair) -> None:
+    history = st.session_state.get("label_history", [])
+    if not history:
+        return
+    last = history.pop()
+    samples, _ = _load(pair)
+    _save_samples(pair, [s.labeled(None, "", "", "") if s.id == last else s for s in samples])
+    st.session_state["label_current"] = last
+
+
+def _images(ctx: AppContext, pair: YearPair, sample: ValidationSample) -> str:
+    """Sentinel-2 y alta resolución (Wayback) antes/después como imágenes fijas."""
+    from datetime import date
+
+    from deslizamientos.imagery import wayback
+
+    lat, lon = round(sample.lat, 6), round(sample.lon, 6)
+    note = ""
+    try:
+        captures = [
+            c
+            for c in services.wayback_captures(lat, lon, pair.year_from - 3, date.today().year)
+            if c.resolution_m <= 1.2
+        ]
+    except wayback.WaybackError:
+        captures = []
+    if captures:
+        before, after = wayback.default_pair(captures, pair.year_from, pair.year_to)
+        before = before or captures[0]
+        after = after or captures[-1]
+        with st.expander("Cambiar fechas de alta resolución", expanded=False):
+            b, a = st.columns(2)
+            before = b.selectbox(
+                "Antes",
+                captures,
+                index=captures.index(before),
+                format_func=_capture_text,
+                key=f"wb_b_{sample.id}",
+            )
+            after = a.selectbox(
+                "Después",
+                captures,
+                index=captures.index(after),
+                format_func=_capture_text,
+                key=f"wb_a_{sample.id}",
+            )
+        note = f"wayback antes={before.date.isoformat()} después={after.date.isoformat()}"
+        cols = st.columns(2)
+        for col, cap, label in ((cols[0], before, "ANTES"), (cols[1], after, "DESPUÉS")):
+            try:
+                col.image(
+                    services.wayback_snapshot(cap.release.tile_url, lat, lon), width="stretch"
+                )
+                col.caption(f"**{label}** · {_capture_text(cap)}")
+            except Exception as exc:
+                col.warning(f"No se pudo cargar la imagen: {exc}")
+        if after.date.year < pair.year_to:
+            st.warning(
+                f"No hay imagen de alta resolución posterior a {pair.year_to}: si no se ve el cambio, "
+                "marque *Incierto*."
+            )
+    else:
+        st.warning(
+            "Sin imágenes de alta resolución (≤ 1 m) en este punto: use Sentinel-2 o *Incierto*."
+        )
+
+    s1, s2, links = st.columns([1, 1, 1])
+    try:
+        pre_png, post_png = services.thumbnail_images(ctx.settings, ctx.aoi_key, pair, lat, lon)
+        s1.image(pre_png, caption=f"Sentinel-2 {pair.year_from}", width="stretch")
+        s2.image(post_png, caption=f"Sentinel-2 {pair.year_to}", width="stretch")
+    except Exception as exc:
+        s1.warning(f"Sentinel-2 no disponible: {exc}")
+    links.markdown(
+        f"[Google Earth](https://earth.google.com/web/@{lat},{lon},1500a,900d,35y,0h,45t,0r)  \n"
+        f"[Google Maps](https://www.google.com/maps/@?api=1&map_action=map&center={lat},{lon}&zoom=18&basemap=satellite)"
+    )
+    links.caption("Sentinel-2: composite anual, 600 m × 600 m.")
+    return note
+
+
+def _import_labels(pair: YearPair, samples: list[ValidationSample]) -> None:
+    with st.expander("Importar etiquetas hechas en Google Earth Pro (CSV)"):
         upload = st.file_uploader("CSV de la muestra con etiquetas", type=["csv"], key="labels_csv")
         if upload is not None and st.button("Importar etiquetas"):
             try:
@@ -267,90 +524,6 @@ def _step_label(ctx: AppContext, pair: YearPair, samples: list[ValidationSample]
                 _save_samples(pair, merged)
                 st.success(f"Etiquetas importadas: {sum(1 for s in imported.values() if s.label)}.")
                 st.rerun()
-
-    only_pending = st.checkbox("Mostrar solo pendientes", value=True)
-    pool = [s for s in samples if s.label is None] if only_pending else samples
-    if not pool:
-        st.success("¡Todos los puntos están etiquetados! Vea el paso 3.")
-        return
-    ids = [s.id for s in pool]
-    current_id = st.session_state.get("label_current")
-    index = ids.index(current_id) if current_id in ids else 0
-    chosen = st.selectbox("Punto", ids, index=index, key=f"label_select_{len(pool)}")
-    sample = next(s for s in pool if s.id == chosen)
-
-    show_model = st.toggle(
-        "Mostrar datos del modelo",
-        value=False,
-        help="Por defecto se ocultan para no sesgar la interpretación (la referencia debe ser independiente).",
-    )
-    left, right = st.columns([3, 2])
-    with left:
-        pre_url, post_url = services.thumbnails(
-            ctx.settings, ctx.aoi_key, pair, sample.lat, sample.lon
-        )
-        t1, t2 = st.columns(2)
-        t1.image(pre_url, caption=f"Sentinel-2 {pair.year_from} (antes)", width="stretch")
-        t2.image(post_url, caption=f"Sentinel-2 {pair.year_to} (después)", width="stretch")
-        st.caption("Recuadros de 600 m × 600 m centrados en el punto (composite anual, 10 m).")
-        wayback_note = _wayback_panel(pair, sample)
-    with right:
-        st.markdown(
-            f"**{sample.id}** · ({sample.lat:.5f}, {sample.lon:.5f}) · partición *{sample.split}*"
-        )
-        st.markdown(
-            f"[Abrir en Google Earth](https://earth.google.com/web/@{sample.lat},{sample.lon},1500a,900d,35y,0h,45t,0r) · "
-            f"[Google Maps satélite](https://www.google.com/maps/@?api=1&map_action=map&center={sample.lat},{sample.lon}&zoom=18&basemap=satellite)"
-        )
-        terrain = {
-            "Pendiente (°)": _fmt(sample.attrs.get("slope"), 1),
-            "Elevación (m)": _fmt(sample.attrs.get("elevation"), 0),
-            "Cobertura 2021": WORLDCOVER_NAMES.get(int(sample.attrs.get("landcover") or 0), "—"),
-        }
-        st.table(pd.DataFrame(terrain.items(), columns=["Atributo", "Valor"]))
-        if show_model:
-            model = {
-                "Estrato": sample.stratum.label,
-                "ΔNDVI": _fmt(sample.attrs.get("dNDVI"), 3),
-                "ΔBSI": _fmt(sample.attrs.get("dBSI"), 3),
-                "Confianza (0–3)": _fmt(sample.attrs.get("score"), 0),
-                "Quema MODIS": "sí" if sample.attrs.get("burned") else "no",
-                "Pérdida de bosque (Hansen)": "sí" if sample.attrs.get("forest_loss") else "no",
-            }
-            st.table(pd.DataFrame(model.items(), columns=["Dato del modelo", "Valor"]))
-
-        with st.form(f"label_form_{sample.id}"):
-            label = st.radio(
-                "Etiqueta",
-                LABELS,
-                index=LABELS.index(sample.label) if sample.label in LABELS else None,
-                format_func=LABEL_TEXT.get,
-            )
-            cause = st.selectbox(
-                "Causa del cambio observado",
-                CAUSES,
-                index=CAUSES.index(sample.cause) if sample.cause in CAUSES else len(CAUSES) - 2,
-            )
-            interpreter = st.text_input("Intérprete", value=st.session_state.get("interpreter", ""))
-            notes = st.text_input("Notas", value=sample.notes)
-            if st.form_submit_button("Guardar y siguiente", type="primary"):
-                if label is None:
-                    st.error("Elija una etiqueta.")
-                else:
-                    st.session_state["interpreter"] = interpreter
-                    if wayback_note and wayback_note not in notes:
-                        notes = f"{notes} | {wayback_note}" if notes else wayback_note
-                    updated = [
-                        s.labeled(label, cause, interpreter, notes) if s.id == sample.id else s
-                        for s in samples
-                    ]
-                    _save_samples(pair, updated)
-                    remaining = [s.id for s in updated if s.label is None]
-                    st.session_state["label_current"] = remaining[0] if remaining else None
-                    st.rerun()
-
-    _downloads(pair, samples)
-    _second_review(pair, samples)
 
 
 def _review_path(pair: YearPair) -> Path:
@@ -440,85 +613,6 @@ def _agreement_section(pair: YearPair, samples: list[ValidationSample]) -> None:
 
 def _capture_text(capture) -> str:
     return f"{capture.date.isoformat()} · {capture.resolution_m:g} m · {capture.provider}"
-
-
-def _wayback_panel(pair: YearPair, sample: ValidationSample) -> str:
-    """Imágenes de alta resolución antes/después con su fecha real (Esri Wayback).
-
-    Devuelve el texto que se agrega a las notas del punto (trazabilidad de la referencia).
-    """
-    from datetime import date
-
-    from deslizamientos.imagery import wayback
-
-    st.markdown("**Alta resolución con fecha de captura (Esri World Imagery Wayback)**")
-    try:
-        captures = services.wayback_captures(
-            round(sample.lat, 6), round(sample.lon, 6), pair.year_from - 3, date.today().year
-        )
-    except wayback.WaybackError as exc:
-        st.warning(f"No se pudo consultar Wayback: {exc}. Use Google Earth Pro (KML del paso 1).")
-        return ""
-    fine = [c for c in captures if c.resolution_m <= 1.2]
-    if not fine:
-        st.warning(
-            "No hay imágenes de ≤ 1 m en este punto. Use Google Earth Pro o marque *Incierto*."
-        )
-        return ""
-    before, after = wayback.default_pair(fine, pair.year_from, pair.year_to)
-    c1, c2 = st.columns(2)
-    pick_before = c1.selectbox(
-        "Antes",
-        fine,
-        index=fine.index(before) if before else 0,
-        format_func=_capture_text,
-        key=f"wb_before_{sample.id}",
-    )
-    pick_after = c2.selectbox(
-        "Después",
-        fine,
-        index=fine.index(after) if after else len(fine) - 1,
-        format_func=_capture_text,
-        key=f"wb_after_{sample.id}",
-    )
-    if before is None:
-        st.warning(f"No hay imagen de alta resolución anterior a fines de {pair.year_from}.")
-    if after is None:
-        st.warning(
-            f"No hay imagen de alta resolución posterior al inicio de {pair.year_to}: no se puede "
-            "confirmar un cambio de este par con Wayback. Use Google Earth Pro o marque *Incierto*."
-        )
-    elif after.date.year > pair.year_to + 1:
-        st.info(
-            f"La primera imagen posterior es de {after.date.year}: una cicatriz pequeña pudo "
-            "revegetarse. Si no ve nada, considere *Incierto* en vez de *No es deslizamiento*."
-        )
-    m1, m2 = st.columns(2)
-    with m1:
-        st_folium(
-            maps.wayback_map(
-                sample.lat, sample.lon, pick_before.release.tile_url, _capture_text(pick_before)
-            ),
-            height=300,
-            use_container_width=True,
-            returned_objects=[],
-            key=f"wb_map_before_{sample.id}_{pick_before.release.number}",
-        )
-    with m2:
-        st_folium(
-            maps.wayback_map(
-                sample.lat, sample.lon, pick_after.release.tile_url, _capture_text(pick_after)
-            ),
-            height=300,
-            use_container_width=True,
-            returned_objects=[],
-            key=f"wb_map_after_{sample.id}_{pick_after.release.number}",
-        )
-    st.caption(
-        "Círculo amarillo: 50 m alrededor del punto. La fecha es la de captura de la imagen, no la "
-        "de la versión de Wayback. Para más fechas use Google Earth Pro (imágenes históricas)."
-    )
-    return f"wayback antes={pick_before.date.isoformat()} después={pick_after.date.isoformat()}"
 
 
 def _fmt(value: float | None, ndigits: int) -> str:
