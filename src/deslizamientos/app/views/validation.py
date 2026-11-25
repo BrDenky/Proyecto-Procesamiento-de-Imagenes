@@ -491,11 +491,18 @@ def _images(ctx: AppContext, pair: YearPair, sample: ValidationSample) -> str:
         s2.image(post_png, caption=f"Sentinel-2 {pair.year_to}", width="stretch")
     except Exception as exc:
         s1.warning(f"Sentinel-2 no disponible: {exc}")
+    # /search/ deja un marcador en el punto; vista cenital (0t) a ~800 m, como las imágenes.
     links.markdown(
-        f"[Google Earth](https://earth.google.com/web/@{lat},{lon},1500a,900d,35y,0h,45t,0r)  \n"
-        f"[Google Maps](https://www.google.com/maps/@?api=1&map_action=map&center={lat},{lon}&zoom=18&basemap=satellite)"
+        f"**[Abrir en Google Earth ↗](https://earth.google.com/web/search/{lat},{lon}/"
+        f"@{lat},{lon},0a,800d,35y,0h,0t,0r)**  \n"
+        f"[Google Maps satélite ↗](https://www.google.com/maps/search/?api=1&query={lat},{lon})"
     )
-    links.caption("Sentinel-2: composite anual, 600 m × 600 m.")
+    links.caption("Coordenadas para Google Earth Pro (copiar y pegar en la búsqueda):")
+    links.code(f"{lat}, {lon}", language=None)
+    links.caption(
+        "En Google Earth use el reloj de *imágenes históricas* para ver otras fechas. "
+        "Sentinel-2: composite anual, 600 m × 600 m."
+    )
     return note
 
 
