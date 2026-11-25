@@ -12,7 +12,7 @@ Reúne, en un solo lugar:
   literatura;
 - cómo medir y comparar los resultados sin engañarse;
 - las fuentes de datos y bibliografía consultadas;
-- el orden de trabajo (fases) y los criterios para decidir.
+- el orden de trabajo (fases), incluida la simplificación de la interfaz, y los criterios para decidir.
 
 Convenciones: **A** = variante de solo cambio espectral; **B** = A + filtros de contexto
 (pendiente, vegetación previa y cobertura). "Precisión" = fracción de candidatos que son
@@ -634,6 +634,61 @@ nota en el README.
       dNBR, rdNDVI, recurrencia. Un solo muestreo en Earth Engine sobre los 160 puntos.
 - [ ] `git tag v1-linea-base`.
 
+### Fase 0b · Simplificar la interfaz (2–3 días) — P1
+
+**Problema.** La app tiene 8 pestañas y 25 controles en la barra lateral, y varias se solapan:
+- "Modelo vs SNGR" y el paso 4 de Validación (Referencia SNGR) muestran casi lo mismo.
+- "Detección por pares" e "Inventario y exportación" son el mismo par visto como mapa y como tabla.
+- "Eventos conocidos" y "Radar Sentinel-1" no se usan en ningún resultado actual.
+- El paso 1 de Validación ("Generar muestra") puede **sobrescribir la muestra etiquetada** con un clic.
+- Los controles de parámetros permiten romper el método congelado sin querer.
+
+**Propuesta: 5 pestañas, organizadas por pregunta del proyecto.**
+
+| Pestaña nueva | ¿Qué pregunta responde? | Contenido (de dónde sale) |
+|---|---|---|
+| **1. Resumen** (nueva) | ¿Qué tan bien funciona el método hoy? | Versión del método y candado 🔒; precisión y exhaustividad de A y B con IC; exhaustividad SNGR frente al azar; avance del etiquetado y de la segunda revisión; enlaces a las demás pestañas |
+| **2. Detección** | ¿Dónde están los candidatos? | Fusión de *Detección por pares* + *Inventario*: mapa con polígonos por confianza y capas (RGB, ΔNDVI, pendiente, sin evidencia), tabla del inventario, descarga GeoJSON/CSV, gráfico de área por par |
+| **3. Validación** | ¿Cuántos candidatos son deslizamientos? | Etiquetado rápido, resultados (métricas, matriz de causas, calibración, IoU) y segunda revisión con kappa |
+| **4. Contraste SNGR** | ¿Encuentra los eventos reales? | Fusión de *Modelo vs SNGR* + paso 4 de Validación: mapa de eventos y polígonos, exhaustividad por evento, línea base al azar (Fisher), cruce 1:1 |
+| **5. Datos y método** | ¿Con qué datos y supuestos? | *Cobertura de datos* (diagnóstico y auditoría de escenas en un desplegable) + *Metodología* + fuentes (IIGE, CONALI, SNGR) |
+
+**Modo avanzado (oculto por defecto).** Un interruptor "Herramientas avanzadas" en la barra
+lateral, o `[app] modo_avanzado = true` en `config.toml`, muestra:
+- *Eventos conocidos* (ventanas pre/post), necesaria para el análisis por evento (E16, T27);
+- *Radar Sentinel-1*, necesaria para E18 (T31);
+- *Generar muestra* (con confirmación explícita si ya hay etiquetas);
+- exportación a Google Drive;
+- los parámetros del método en la barra lateral.
+
+**Barra lateral simplificada.** En modo normal: proyecto de Earth Engine, par de años y una
+tarjeta de solo lectura con el método vigente (versión, umbral, filtros, 🔒). Los 25 controles
+pasan al modo avanzado, con una advertencia: cambiarlos invalida la comparación con la muestra.
+
+**Qué no se pierde.** No se borra código: las vistas avanzadas se ocultan, no se eliminan,
+porque las fases 2 y 5 las usan. Todo sigue disponible por línea de comandos
+(`deslizamientos sngr`, `muestra`, `exportar`, `auditoria`, `precalcular`).
+
+**Tareas**
+- [ ] Crear `views/summary.py` (Resumen) leyendo el registro de experimentos y el precálculo,
+      sin consultas nuevas a Earth Engine.
+- [ ] Fusionar `pairs.py` + `inventory.py` en `views/detection.py`.
+- [ ] Fusionar `comparison.py` + `sngr_reference.py` en `views/sngr.py`.
+- [ ] Unir `coverage.py` + `methodology.py` en `views/data_method.py`.
+- [ ] Quitar el paso 1 y el paso 4 de `validation.py` (pasan a modo avanzado y a *Contraste SNGR*).
+- [ ] Interruptor de modo avanzado y tarjeta del método en `sidebar.py`.
+- [ ] Actualizar `GUIA_DE_USO.md` con las 5 pestañas.
+
+**Pruebas**
+- [ ] Arnés de Streamlit: modo normal con 5 pestañas y modo avanzado con 7, sin excepciones.
+- [ ] Etiquetado rápido (D/N/I, deshacer, causa) sin cambios de comportamiento.
+- [ ] El precálculo cubre todo lo que pide el modo normal: ningún archivo nuevo tras la carga
+      inicial, y carga inicial ≤ 30 s.
+- [ ] "Generar muestra" exige confirmación cuando la muestra tiene etiquetas.
+
+**Criterio de éxito**: una persona que no conoce el proyecto entiende en 5 minutos qué hace la
+app, qué tan bien funciona y dónde verificarlo, sin abrir pestañas avanzadas.
+
 ### Fase 1 · Filtros de contexto fuera de línea (2–3 días) — P1
 Con los atributos de la fase 0, cada regla se evalúa en segundos sin Earth Engine.
 - [ ] E01 `ndvi_pre_min` 0,40–0,65 (T13).
@@ -701,8 +756,8 @@ Con los atributos de la fase 0, cada regla se evalúa en segundos sin Earth Engi
   partición de cada corrida).
 
 ### 10.3 Pruebas de la app
-- Arranque sin errores con el arnés de Streamlit (8 pestañas) y precálculo sin archivos nuevos
-  tras la carga (la caché coincide).
+- Arranque sin errores con el arnés de Streamlit: 5 pestañas en modo normal y 7 en modo avanzado
+  (fase 0b); precálculo sin archivos nuevos tras la carga (la caché coincide).
 - Etiquetado rápido: flujo D/N/I, deshacer y causa (prueba ya usada en v0.7).
 - Candado del método (🔒/⚠️) al cambiar a la variante B2.
 
