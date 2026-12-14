@@ -96,6 +96,10 @@ EXTRA_ATTRIBUTES = (
     "curvature",
     "tpi",
     "iige_class",
+    "rain5_max_pair",
+    "rain5_pct_max_pair",
+    "rain_days_p95_pair",
+    "rain_anom_pair",
 )
 ATTRIBUTES = (*BASE_ATTRIBUTES, *EXTRA_ATTRIBUTES)
 CHANGE_INDICES = ("dNDVI", "rdNDVI", "dMSAVI", "dNDMI")

@@ -7,6 +7,7 @@ app y garantizan que un resultado corresponde exactamente a los parámetros que 
 
 from __future__ import annotations
 
+import hashlib
 import os
 import tomllib
 from dataclasses import asdict, dataclass, field, fields, replace
@@ -128,7 +129,7 @@ class DetectionConfig:
     adaptive_k: float = 5.5
     adaptive_min_drop: float = -0.15  # caída mínima exigida aunque el ruido sea muy bajo
     require_persistence: bool = False
-    variant_mode: str = "B"  # "B" (línea base v1) o "B2" (variante mejorada v2)
+    variant_mode: str = "B"  # "B" (línea base v1), "B2" o "B2Z" (variante por zonas)
 
     def __post_init__(self) -> None:
         _check(-2 <= self.ndvi_drop < 0, "ndvi_drop debe ser negativo (caída de NDVI).")
@@ -144,7 +145,7 @@ class DetectionConfig:
         _check(0 < self.max_recovery <= 1, "max_recovery debe estar en (0, 1].")
         _check(0 <= self.min_patch_pixels <= 1024, "min_patch_pixels debe estar en [0, 1024].")
         _check(self.stats_scale in (10, 20, 30, 60, 100), "stats_scale debe ser 10/20/30/60/100.")
-        _check(self.variant_mode in ("B", "B2"), "variant_mode debe ser 'B' o 'B2'.")
+        _check(self.variant_mode in ("B", "B2", "B2Z"), "variant_mode debe ser 'B', 'B2' o 'B2Z'.")
 
 
 @dataclass(frozen=True)
@@ -251,6 +252,80 @@ class SngrConfig:
         return path if path.is_absolute() else PROJECT_ROOT / path
 
 
+PRECIP_PRODUCTS = ("chirps", "imerg", "era5")
+
+
+@dataclass(frozen=True)
+class PrecipitationConfig:
+    """Parámetros de precipitación satelital (contexto, episodios e integración en muestras)."""
+
+    producto_principal: str = "chirps"
+    producto_control: str = "imerg"
+    base_inicio: int = 2001
+    base_fin: int = 2025
+    ventanas_dias: tuple[int, ...] = (3, 5, 10)
+    margen_grilla_km: float = 10.0
+    ventana_episodio_dias: int = 5
+    percentil_episodio: float = 95.0
+    min_pixeles_episodio: int = 2
+    separacion_episodios_dias: int = 3
+    tolerancia_evento_dias: int = 1
+
+    def __post_init__(self) -> None:
+        # TOML entrega listas: normalizar a tupla para que sea hashable (st.cache_data y huella).
+        object.__setattr__(self, "ventanas_dias", tuple(int(v) for v in self.ventanas_dias))
+        _check(self.producto_principal in PRECIP_PRODUCTS, "producto_principal inválido.")
+        _check(self.producto_control in (*PRECIP_PRODUCTS, ""), "producto_control inválido.")
+        _check(self.producto_control != self.producto_principal, "producto_control = principal.")
+        _check(2001 <= self.base_inicio < self.base_fin, "Periodo base inválido (desde 2001).")
+        _check(
+            bool(self.ventanas_dias) and all(1 <= v <= 60 for v in self.ventanas_dias),
+            "ventanas_dias debe estar entre 1 y 60.",
+        )
+        _check(
+            self.ventana_episodio_dias in self.ventanas_dias,
+            "ventana_episodio_dias debe estar en ventanas_dias.",
+        )
+        _check(50 <= self.percentil_episodio < 100, "percentil_episodio debe estar en [50, 100).")
+        _check(self.min_pixeles_episodio >= 1, "min_pixeles_episodio debe ser ≥ 1.")
+        _check(
+            0 <= self.separacion_episodios_dias <= 30,
+            "separacion_episodios_dias debe estar en [0, 30].",
+        )
+        _check(
+            0 <= self.tolerancia_evento_dias <= 3,
+            "tolerancia_evento_dias debe estar en [0, 3].",
+        )
+        _check(0 <= self.margen_grilla_km <= 50, "margen_grilla_km debe estar en [0, 50].")
+
+
+@dataclass(frozen=True)
+class ZoningConfig:
+    """Parámetros de zonificación del cantón y variante B2Z."""
+
+    modo: str = "ninguna"
+    archivo: str = "data/zonas/zonas_v1.geojson"
+    campo_zona: str = "zona"
+    sigma_min_pixeles: int = 2000
+    transicion_m: float = 1000.0
+
+    def __post_init__(self) -> None:
+        _check(self.modo in ("ninguna", "zonas"), "zonificacion.modo debe ser 'ninguna' o 'zonas'.")
+        _check(bool(self.campo_zona.strip()), "zonificacion.campo_zona no puede estar vacío.")
+        _check(self.sigma_min_pixeles >= 100, "zonificacion.sigma_min_pixeles debe ser >= 100.")
+        _check(0 <= self.transicion_m <= 5000, "zonificacion.transicion_m debe estar en [0, 5000].")
+
+    def path(self) -> Path:
+        p = Path(self.archivo)
+        return p if p.is_absolute() else PROJECT_ROOT / p
+
+    def file_sha256(self) -> str | None:
+        p = self.path()
+        if not p.is_file():
+            return None
+        return hashlib.sha256(p.read_bytes()).hexdigest()
+
+
 @dataclass(frozen=True)
 class Settings:
     app: AppConfig = field(default_factory=AppConfig)
@@ -264,6 +339,8 @@ class Settings:
     sentinel1: Sentinel1Config = field(default_factory=Sentinel1Config)
     eventos: EventsConfig = field(default_factory=EventsConfig)
     sngr: SngrConfig = field(default_factory=SngrConfig)
+    precipitacion: PrecipitationConfig = field(default_factory=PrecipitationConfig)
+    zonificacion: ZoningConfig = field(default_factory=ZoningConfig)
 
     @classmethod
     def from_dict(cls, data: dict[str, Any]) -> Self:

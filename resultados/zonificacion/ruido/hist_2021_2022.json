@@ -1,0 +1,147 @@
+{
+  "generado_utc": "2026-12-10T04:50:39+00:00",
+  "version_deslizamientos": "2.1.0",
+  "version_earthengine_api": "1.7.53",
+  "python": "3.13.14",
+  "conjuntos_de_datos": {
+    "sentinel2_sr": "COPERNICUS/S2_SR_HARMONIZED",
+    "sentinel2_nubes": "GOOGLE/CLOUD_SCORE_PLUS/V1/S2_HARMONIZED (o COPERNICUS/S2_CLOUD_PROBABILITY)",
+    "sentinel1": "COPERNICUS/S1_GRD",
+    "dem": "COPERNICUS/DEM/GLO30_2024_1",
+    "cobertura": "ESA/WorldCover/v200",
+    "quemas": "MODIS/061/MCD64A1",
+    "perdida_bosque": "UMD/hansen/global_forest_change_2025_v1_13",
+    "hand": "MERIT/Hydro/v1_0_1",
+    "agua_superficial": "JRC/GSW1_4/GlobalSurfaceWater",
+    "cultivos_dinamicos": "GOOGLE/DYNAMICWORLD/V1",
+    "susceptibilidad_iige": "IIGE Mapa de Susceptibilidad 2013 (1:1 000 000)",
+    "limite_respaldo": "FAO/GAUL/2025/level2",
+    "precipitacion_chirps": "UCSB-CHG/CHIRPS/DAILY",
+    "precipitacion_imerg": "NASA/GPM_L3/IMERG_V07",
+    "precipitacion_era5": "ECMWF/ERA5_LAND/DAILY_AGGR",
+    "cuencas_hydrosheds": "WWF/HydroSHEDS/v1/Basins/hybas_6"
+  },
+  "parametros": {
+    "app": {
+      "modo_avanzado": false
+    },
+    "gee": {
+      "project": "galapagossafe"
+    },
+    "aoi": {
+      "shapefile": "data/aoi/Cotacachi.shp",
+      "gaul_name": "Cotacachi",
+      "gaul_province": "Imbabura"
+    },
+    "periodo": {
+      "year_start": 2018,
+      "year_end": 2025
+    },
+    "sentinel2": {
+      "scene_cloud_max": 70,
+      "cloud_prob_thresh": 40,
+      "mask_shadows": false,
+      "cloud_mask": "cloudscore_plus",
+      "cs_threshold": 0.6,
+      "composite": "mediana"
+    },
+    "calidad": {
+      "min_obs": 3,
+      "min_scenes": 10,
+      "reliable_coverage": 0.8,
+      "caution_coverage": 0.5
+    },
+    "deteccion": {
+      "ndvi_drop": -0.25,
+      "slope_min_deg": 15,
+      "ndvi_pre_min": 0.4,
+      "bsi_increase_min": 0.05,
+      "max_recovery": 0.5,
+      "min_patch_pixels": 5,
+      "exclude_water": true,
+      "exclude_builtup": true,
+      "exclude_cropland": false,
+      "exclude_burned": false,
+      "stats_scale": 30,
+      "threshold_mode": "adaptativo",
+      "adaptive_k": 5.5,
+      "adaptive_min_drop": -0.15,
+      "require_persistence": false,
+      "variant_mode": "B"
+    },
+    "variante_b2": {
+      "composite": "mediana",
+      "cs_threshold": 0.7,
+      "min_obs": 3,
+      "threshold_mode": "adaptativo",
+      "adaptive_k": 5.5,
+      "adaptive_min_drop": -0.15,
+      "ndvi_drop": -0.25,
+      "rdndvi_drop": -0.15,
+      "slope_min_deg": 17.0,
+      "slope_mode": "p90_30m",
+      "ndvi_pre_min": 0.55,
+      "hand_min_m": 0.0,
+      "jrc_water_margin_m": 20.0,
+      "dw_crops_max": 0.3,
+      "exclude_burned": true,
+      "dnbr_burn_min": 0.15,
+      "dnbr_elev_min": 2600.0,
+      "elev_max": 9000.0,
+      "require_persistence": false,
+      "max_recovery": 0.5,
+      "min_patch_pixels": 8,
+      "bsi_increase_min": 0.15,
+      "exclude_water": true,
+      "exclude_builtup": true,
+      "exclude_cropland": false,
+      "stats_scale": 30
+    },
+    "sentinel1": {
+      "orbit_pass": "DESCENDING",
+      "change_db": 3.0,
+      "speckle_radius_m": 50
+    },
+    "eventos": {
+      "pre_days": 180,
+      "post_days": 180,
+      "gap_days": 5,
+      "radius_km": 3.0
+    },
+    "sngr": {
+      "extract": "data/sngr/sngr_cotacachi_2010_2023.csv",
+      "canton": "Cotacachi",
+      "buffer_m": 200,
+      "fire_buffer_m": 500
+    },
+    "precipitacion": {
+      "producto_principal": "chirps",
+      "producto_control": "imerg",
+      "base_inicio": 2001,
+      "base_fin": 2025,
+      "ventanas_dias": [
+        3,
+        5,
+        10
+      ],
+      "margen_grilla_km": 10.0,
+      "ventana_episodio_dias": 5,
+      "percentil_episodio": 95.0,
+      "min_pixeles_episodio": 2,
+      "separacion_episodios_dias": 3,
+      "tolerancia_evento_dias": 1
+    },
+    "zonificacion": {
+      "modo": "ninguna",
+      "archivo": "data/zonas/zonas_v1.geojson",
+      "campo_zona": "zona",
+      "sigma_min_pixeles": 2000,
+      "transicion_m": 1000
+    }
+  },
+  "par": "2021→2022",
+  "reserva": false,
+  "n_celdas": 1941,
+  "total_pixeles_estables": 1109942,
+  "protocolo_sha256": "8ae69644ae6128bde0f50dcb4e25000dd1e999d1a5f3ede9e8357231fc5f2310"
+}

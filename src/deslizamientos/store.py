@@ -59,9 +59,15 @@ def _jsonable(value: Any) -> Any:
         for f in dataclasses.fields(value):
             field_val = getattr(value, f.name)
             if dc_name == "Settings":
-                if f.name == "app":
+                if f.name in ("app", "precipitacion"):
                     continue
                 if f.name == "variante_b2" and value.deteccion.variant_mode == "B":
+                    continue
+                if (
+                    f.name == "zonificacion"
+                    and value.zonificacion.modo == "ninguna"
+                    and value.deteccion.variant_mode != "B2Z"
+                ):
                     continue
             elif dc_name == "Sentinel2Config" and f.name == "composite" and field_val == "mediana":
                 continue
@@ -71,6 +77,8 @@ def _jsonable(value: Any) -> Any:
                 if f.name == "variant_mode" and field_val == "B":
                     continue
             data[f.name] = _jsonable(field_val)
+        if dc_name == "ZoningConfig":
+            data["__file_sha256__"] = value.file_sha256()
         return data
     if isinstance(value, Enum):
         return value.value

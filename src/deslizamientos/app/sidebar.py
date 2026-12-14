@@ -38,13 +38,17 @@ def _method_card(current: Settings, sample_json: Path = _DEFAULT_SAMPLE_JSON) ->
     diffs = read_method_differences(sample_json, current)
     locked = diffs is not None and len(diffs) == 0
     lock_badge = "🔒 Método congelado" if locked else "⚠️ Método modificado"
-    variant = "B2 (v2)" if d.variant_mode == "B2" else "B (línea base v1)"
+    variant = {
+        "B2Z": "B2Z (zonas × pendiente)",
+        "B2": "B2 (v2)",
+    }.get(d.variant_mode, "B (línea base v1)")
 
-    if d.variant_mode == "B2":
+    if d.variant_mode in ("B2", "B2Z"):
         b2 = current.variante_b2
         comp = b2.composite
+        zone_txt = f" · zonas ({current.zonificacion.transicion_m:.0f} m)" if d.variant_mode == "B2Z" else ""
         thresh_txt = (
-            f"adaptativo (k={b2.adaptive_k}, mín {b2.adaptive_min_drop})"
+            f"adaptativo (k={b2.adaptive_k}, mín {b2.adaptive_min_drop}{zone_txt})"
             if b2.threshold_mode == "adaptativo"
             else (f"rdNDVI < {b2.rdndvi_drop}" if b2.threshold_mode == "rdndvi" else f"fijo {b2.ndvi_drop}")
         )
@@ -124,12 +128,18 @@ def render_settings_form(defaults: Settings) -> tuple[Settings, bool]:
 
         with st.expander("Detección (Sentinel-2 + DEM)", expanded=True):
             d = current.deteccion
+            var_opts = ["B", "B2", "B2Z"] if current.zonificacion.path().exists() else ["B", "B2"]
+            default_var = d.variant_mode if d.variant_mode in var_opts else "B"
             variant_mode = st.radio(
                 "Variante de contexto activa",
-                ["B", "B2"],
-                index=0 if d.variant_mode == "B" else 1,
+                var_opts,
+                index=var_opts.index(default_var),
                 horizontal=True,
-                format_func=lambda v: "B (línea base v1)" if v == "B" else "B2 (mejorada v2)",
+                format_func=lambda v: {
+                    "B": "B (línea base v1)",
+                    "B2": "B2 (mejorada v2)",
+                    "B2Z": "B2Z (zonas × pendiente)",
+                }[v],
             )
             threshold_mode = st.radio(
                 "Umbral de ΔNDVI",
@@ -242,6 +252,22 @@ def render_settings_form(defaults: Settings) -> tuple[Settings, bool]:
             )
             change_db = st.slider("Umbral |ΔVH| (dB)", 1.0, 8.0, s1.change_db, 0.5)
 
+        with st.expander("Lluvia (episodios)"):
+            pc = current.precipitacion
+            rain_pct = st.slider(
+                "Percentil para episodios extremos",
+                80.0,
+                99.0,
+                float(pc.percentil_episodio),
+                1.0,
+            )
+            rain_win_idx = pc.ventanas_dias.index(pc.ventana_episodio_dias)
+            rain_win = st.selectbox(
+                "Ventana del episodio (días)",
+                list(pc.ventanas_dias),
+                index=rain_win_idx,
+            )
+
         submitted = st.form_submit_button("Aplicar", type="primary", width="stretch")
 
     if submitted:
@@ -279,6 +305,15 @@ def render_settings_form(defaults: Settings) -> tuple[Settings, bool]:
                     variant_mode=variant_mode,
                 ),
                 sentinel1=Sentinel1Config(orbit, change_db, current.sentinel1.speckle_radius_m),
+                precipitacion=replace(
+                    current.precipitacion,
+                    percentil_episodio=float(rain_pct),
+                    ventana_episodio_dias=int(rain_win),
+                ),
+                zonificacion=replace(
+                    current.zonificacion,
+                    modo="zonas" if variant_mode == "B2Z" else "ninguna",
+                ),
             )
         except ConfigError as exc:
             st.sidebar.error(f"Parámetro inválido: {exc}")

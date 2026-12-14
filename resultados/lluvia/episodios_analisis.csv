@@ -1,0 +1,6 @@
+rol,episodio_id,inicio,fin,pico_fecha,pico_mm,pico_percentil,radio_km,ventana_dias,s2_escenas_pre,s2_escenas_post,cobertura_pre_%,cobertura_post_%,s1_escenas_pre,s1_escenas_post,area_B_episodio_ha,area_A_episodio_ha,eventos_sngr_n,sngr_evaluables_ep,sngr_detectados_B_ep,azar_radio_B_%,par_anual,area_B_par_anual_ha,sngr_detectados_B_par,centroide_lat,centroide_lon
+prioritario_2023,EP-20240102-chirps,2023-12-19,2024-01-09,2024-01-02,310.64,99.41,15.0,90,3,11,48.5,75.8,7,7,7.93,121.32,11,0,0,0.0,2023→2025,36.0,5,0.3139,-79.05541
+prioritario_2021,EP-20211211-chirps,2021-12-11,2021-12-15,2021-12-11,194.63,99.01,15.0,90,6,2,41.9,26.9,14,7,1.34,3.25,6,0,0,,2020→2022,189.7,6,0.35764,-78.80782
+prioritario_sngr,EP-20230426-chirps,2023-04-17,2023-05-03,2023-04-26,182.79,97.99,15.0,60,4,3,89.2,97.2,10,10,539.61,619.94,8,5,3,11.8,2022→2024,240.2,5,0.35705,-78.49789
+control_sin_sngr,EP-20210127-chirps,2021-01-22,2021-01-30,2021-01-27,408.51,100.0,15.0,90,4,6,98.9,39.7,13,8,0.07,0.4,0,0,0,0.0,2020→2022,242.5,,0.33902,-78.77679
+control_sin_sngr,EP-20241229-chirps,2024-12-28,2025-01-02,2024-12-29,281.46,99.81,15.0,90,4,5,100.0,92.3,8,7,200.77,218.62,0,0,0,0.0,2023→2025,132.0,,0.35924,-78.72673

@@ -27,6 +27,7 @@ from deslizamientos.domain.validation import (
     samples_from_csv,
 )
 
+from .. import services
 from ..context import AppContext
 
 REGISTRY_PATH = PROJECT_ROOT / "resultados" / "experimentos" / "registro.csv"
@@ -180,7 +181,23 @@ def _coverage_and_pairs_summary(ctx: AppContext) -> None:
     b_vs_b2 = RESULTS_DIR / "variantes_B_vs_B2_por_par.csv"
     if b_vs_b2.exists():
         st.subheader("3. Comparación de área candidata por par (B vs B2)")
-        st.dataframe(pd.read_csv(b_vs_b2), hide_index=True, width="stretch")
+        df = pd.read_csv(b_vs_b2)
+        years = tuple(sorted({p.year_to for p in ctx.pairs}) or ctx.settings.periodo.years)
+        try:
+            if services.rain_cache_ready(ctx.settings.precipitacion, ctx.aoi_key, years):
+                rain_df = services.rain_annual(ctx.settings.precipitacion, ctx.aoi_key, years)
+                by_yr = {
+                    int(r["anio"]): r["anomalia_pct"]
+                    for _, r in rain_df.iterrows()
+                    if pd.notna(r.get("anomalia_pct"))
+                }
+                df["Lluvia (anomalía %)"] = [
+                    by_yr.get(p.year_to) if idx < len(df) else None
+                    for idx, p in enumerate(ctx.pairs[: len(df)])
+                ]
+        except Exception:
+            pass
+        st.dataframe(df, hide_index=True, width="stretch")
 
     reliable = sum(1 for q in ctx.qualities.values() if q is Quality.RELIABLE)
     caution = sum(1 for q in ctx.qualities.values() if q is Quality.CAUTION)

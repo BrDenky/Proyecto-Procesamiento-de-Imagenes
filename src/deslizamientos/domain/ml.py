@@ -59,6 +59,13 @@ MODEL_FEATURES: tuple[str, ...] = (
     "slope_alignment_deg",
 )
 
+# Variables experimentales de lluvia (Fase P8): no alteran MODEL_FEATURES ni modelo_probabilidad.pkl.
+RAIN_FEATURES: tuple[str, ...] = (
+    "rain5_max_pair",
+    "rain5_pct_max_pair",
+    "rain_days_p95_pair",
+)
+
 
 def extract_feature_vector(
     attrs: Mapping[str, Any], features: Sequence[str] = MODEL_FEATURES

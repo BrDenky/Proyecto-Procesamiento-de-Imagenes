@@ -1,0 +1,3784 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "Deslizamientos · Cotacachi API",
+    "description": "API REST y SSE para detección, exploración 3D y validación de deslizamientos en Cotacachi.",
+    "version": "2.1.0"
+  },
+  "paths": {
+    "/api/estado": {
+      "get": {
+        "tags": [
+          "estado"
+        ],
+        "summary": "Get Estado",
+        "operationId": "get_estado_api_estado_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EstadoResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/aoi": {
+      "get": {
+        "tags": [
+          "estado"
+        ],
+        "summary": "Get Aoi",
+        "operationId": "get_aoi_api_aoi_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AoiResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/cobertura": {
+      "get": {
+        "tags": [
+          "estado"
+        ],
+        "summary": "Get Cobertura",
+        "operationId": "get_cobertura_api_cobertura_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/CoberturaAnual"
+                  },
+                  "type": "array",
+                  "title": "Response Get Cobertura Api Cobertura Get"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/pares": {
+      "get": {
+        "tags": [
+          "estado"
+        ],
+        "summary": "Get Pares",
+        "operationId": "get_pares_api_pares_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/ParItem"
+                  },
+                  "type": "array",
+                  "title": "Response Get Pares Api Pares Get"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/capas": {
+      "get": {
+        "tags": [
+          "mapa"
+        ],
+        "summary": "Get Capas",
+        "operationId": "get_capas_api_capas_get",
+        "parameters": [
+          {
+            "name": "par",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "description": "Par de años, p. ej. 2019-2020",
+              "default": "2019-2020",
+              "title": "Par"
+            },
+            "description": "Par de años, p. ej. 2019-2020"
+          },
+          {
+            "name": "vis",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Sobrescrituras de paleta vis en JSON",
+              "title": "Vis"
+            },
+            "description": "Sobrescrituras de paleta vis en JSON"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/CapaCatalogo"
+                  },
+                  "title": "Response Get Capas Api Capas Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/teselas/{capa}/{z}/{x}/{y}.png": {
+      "get": {
+        "tags": [
+          "mapa"
+        ],
+        "summary": "Get Tesela",
+        "operationId": "get_tesela_api_teselas__capa___z___x___y__png_get",
+        "parameters": [
+          {
+            "name": "capa",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Capa"
+            }
+          },
+          {
+            "name": "z",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Z"
+            }
+          },
+          {
+            "name": "x",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "X"
+            }
+          },
+          {
+            "name": "y",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Y"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/terreno/{z}/{x}/{y}.png": {
+      "get": {
+        "tags": [
+          "mapa"
+        ],
+        "summary": "Get Terreno",
+        "operationId": "get_terreno_api_terreno__z___x___y__png_get",
+        "parameters": [
+          {
+            "name": "z",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Z"
+            }
+          },
+          {
+            "name": "x",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "X"
+            }
+          },
+          {
+            "name": "y",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Y"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/pares/{par}/estadisticas": {
+      "get": {
+        "tags": [
+          "mapa"
+        ],
+        "summary": "Get Pair Estadisticas",
+        "operationId": "get_pair_estadisticas_api_pares__par__estadisticas_get",
+        "parameters": [
+          {
+            "name": "par",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Par"
+            }
+          },
+          {
+            "name": "variante",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "enum": [
+                "A",
+                "B",
+                "B2",
+                "B2Z"
+              ],
+              "type": "string",
+              "default": "B2",
+              "title": "Variante"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EstadisticasParResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/pares/{par}/candidatos": {
+      "get": {
+        "tags": [
+          "mapa"
+        ],
+        "summary": "Get Pair Candidatos",
+        "operationId": "get_pair_candidatos_api_pares__par__candidatos_get",
+        "parameters": [
+          {
+            "name": "par",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Par"
+            }
+          },
+          {
+            "name": "variante",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "enum": [
+                "A",
+                "B",
+                "B2",
+                "B2Z"
+              ],
+              "type": "string",
+              "default": "B2",
+              "title": "Variante"
+            }
+          },
+          {
+            "name": "escala",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 30,
+              "minimum": 10,
+              "default": 10,
+              "title": "Escala"
+            }
+          },
+          {
+            "name": "area_minima_m2",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "number",
+              "maximum": 100000.0,
+              "minimum": 0.0,
+              "default": 500.0,
+              "title": "Area Minima M2"
+            }
+          },
+          {
+            "name": "limite",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 5000,
+              "minimum": 1,
+              "default": 2000,
+              "title": "Limite"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true,
+                  "title": "Response Get Pair Candidatos Api Pares  Par  Candidatos Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/region/resumen": {
+      "post": {
+        "tags": [
+          "region"
+        ],
+        "summary": "Post Region Resumen",
+        "operationId": "post_region_resumen_api_region_resumen_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RegionResumenRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "type": "object",
+                  "title": "Response Post Region Resumen Api Region Resumen Post"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/region/analisis": {
+      "post": {
+        "tags": [
+          "region"
+        ],
+        "summary": "Post Region Analisis",
+        "operationId": "post_region_analisis_api_region_analisis_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RegionAnalisisRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TrabajoResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/region/perfil": {
+      "post": {
+        "tags": [
+          "region"
+        ],
+        "summary": "Post Region Perfil",
+        "operationId": "post_region_perfil_api_region_perfil_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RegionPerfilRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "type": "object",
+                  "title": "Response Post Region Perfil Api Region Perfil Post"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/areas": {
+      "get": {
+        "tags": [
+          "region"
+        ],
+        "summary": "Get Areas",
+        "operationId": "get_areas_api_areas_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "additionalProperties": true,
+                    "type": "object"
+                  },
+                  "type": "array",
+                  "title": "Response Get Areas Api Areas Get"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "region"
+        ],
+        "summary": "Post Area",
+        "operationId": "post_area_api_areas_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AreaGuardadaRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "type": "object",
+                  "title": "Response Post Area Api Areas Post"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/areas/{area_id}": {
+      "delete": {
+        "tags": [
+          "region"
+        ],
+        "summary": "Delete Area",
+        "operationId": "delete_area_api_areas__area_id__delete",
+        "parameters": [
+          {
+            "name": "area_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Area Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true,
+                  "title": "Response Delete Area Api Areas  Area Id  Delete"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/punto/serie": {
+      "get": {
+        "tags": [
+          "punto"
+        ],
+        "summary": "Get Punto Serie",
+        "operationId": "get_punto_serie_api_punto_serie_get",
+        "parameters": [
+          {
+            "name": "lat",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "number",
+              "maximum": 90.0,
+              "minimum": -90.0,
+              "title": "Lat"
+            }
+          },
+          {
+            "name": "lon",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "number",
+              "maximum": 180.0,
+              "minimum": -180.0,
+              "title": "Lon"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true,
+                  "title": "Response Get Punto Serie Api Punto Serie Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/punto/contexto": {
+      "get": {
+        "tags": [
+          "punto"
+        ],
+        "summary": "Get Punto Contexto",
+        "operationId": "get_punto_contexto_api_punto_contexto_get",
+        "parameters": [
+          {
+            "name": "lat",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "number",
+              "maximum": 90.0,
+              "minimum": -90.0,
+              "title": "Lat"
+            }
+          },
+          {
+            "name": "lon",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "number",
+              "maximum": 180.0,
+              "minimum": -180.0,
+              "title": "Lon"
+            }
+          },
+          {
+            "name": "par",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "default": "2019-2020",
+              "title": "Par"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true,
+                  "title": "Response Get Punto Contexto Api Punto Contexto Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/imagenes/wayback": {
+      "get": {
+        "tags": [
+          "punto"
+        ],
+        "summary": "Get Wayback Captures",
+        "operationId": "get_wayback_captures_api_imagenes_wayback_get",
+        "parameters": [
+          {
+            "name": "lat",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "number",
+              "maximum": 90.0,
+              "minimum": -90.0,
+              "title": "Lat"
+            }
+          },
+          {
+            "name": "lon",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "number",
+              "maximum": 180.0,
+              "minimum": -180.0,
+              "title": "Lon"
+            }
+          },
+          {
+            "name": "desde",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 2030,
+              "minimum": 2014,
+              "default": 2016,
+              "title": "Desde"
+            }
+          },
+          {
+            "name": "hasta",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 2035,
+              "minimum": 2014,
+              "default": 2026,
+              "title": "Hasta"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true,
+                  "title": "Response Get Wayback Captures Api Imagenes Wayback Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/imagenes/wayback/recorte": {
+      "get": {
+        "tags": [
+          "punto"
+        ],
+        "summary": "Get Wayback Recorte",
+        "operationId": "get_wayback_recorte_api_imagenes_wayback_recorte_get",
+        "parameters": [
+          {
+            "name": "url",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 4,
+              "title": "Url"
+            }
+          },
+          {
+            "name": "lat",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "number",
+              "maximum": 90.0,
+              "minimum": -90.0,
+              "title": "Lat"
+            }
+          },
+          {
+            "name": "lon",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "number",
+              "maximum": 180.0,
+              "minimum": -180.0,
+              "title": "Lon"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/imagenes/sentinel2": {
+      "get": {
+        "tags": [
+          "punto"
+        ],
+        "summary": "Get Sentinel2 Thumbs Meta",
+        "operationId": "get_sentinel2_thumbs_meta_api_imagenes_sentinel2_get",
+        "parameters": [
+          {
+            "name": "lat",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "number",
+              "maximum": 90.0,
+              "minimum": -90.0,
+              "title": "Lat"
+            }
+          },
+          {
+            "name": "lon",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "number",
+              "maximum": 180.0,
+              "minimum": -180.0,
+              "title": "Lon"
+            }
+          },
+          {
+            "name": "par",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "default": "2019-2020",
+              "title": "Par"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true,
+                  "title": "Response Get Sentinel2 Thumbs Meta Api Imagenes Sentinel2 Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/imagenes/sentinel2/{lado}": {
+      "get": {
+        "tags": [
+          "punto"
+        ],
+        "summary": "Get Sentinel2 Thumb Image",
+        "operationId": "get_sentinel2_thumb_image_api_imagenes_sentinel2__lado__get",
+        "parameters": [
+          {
+            "name": "lado",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Lado"
+            }
+          },
+          {
+            "name": "lat",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "number",
+              "maximum": 90.0,
+              "minimum": -90.0,
+              "title": "Lat"
+            }
+          },
+          {
+            "name": "lon",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "number",
+              "maximum": 180.0,
+              "minimum": -180.0,
+              "title": "Lon"
+            }
+          },
+          {
+            "name": "par",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "default": "2019-2020",
+              "title": "Par"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/validacion/campanas": {
+      "get": {
+        "tags": [
+          "validacion"
+        ],
+        "summary": "Get Campanas",
+        "operationId": "get_campanas_api_validacion_campanas_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "additionalProperties": true,
+                    "type": "object"
+                  },
+                  "type": "array",
+                  "title": "Response Get Campanas Api Validacion Campanas Get"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "validacion"
+        ],
+        "summary": "Post Crear Campana",
+        "operationId": "post_crear_campana_api_validacion_campanas_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CrearCampanaRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TrabajoResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/validacion/{campana}/puntos": {
+      "get": {
+        "tags": [
+          "validacion"
+        ],
+        "summary": "Get Puntos Ciegos",
+        "operationId": "get_puntos_ciegos_api_validacion__campana__puntos_get",
+        "parameters": [
+          {
+            "name": "campana",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Campana"
+            }
+          },
+          {
+            "name": "pendientes",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 1,
+              "minimum": 0,
+              "default": 1,
+              "title": "Pendientes"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true,
+                  "title": "Response Get Puntos Ciegos Api Validacion  Campana  Puntos Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/validacion/{campana}/puntos/{point_id}": {
+      "put": {
+        "tags": [
+          "validacion"
+        ],
+        "summary": "Put Etiqueta Punto",
+        "operationId": "put_etiqueta_punto_api_validacion__campana__puntos__point_id__put",
+        "parameters": [
+          {
+            "name": "campana",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Campana"
+            }
+          },
+          {
+            "name": "point_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Point Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GuardarEtiquetaRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true,
+                  "title": "Response Put Etiqueta Punto Api Validacion  Campana  Puntos  Point Id  Put"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/validacion/{campana}/deshacer": {
+      "post": {
+        "tags": [
+          "validacion"
+        ],
+        "summary": "Post Deshacer",
+        "operationId": "post_deshacer_api_validacion__campana__deshacer_post",
+        "parameters": [
+          {
+            "name": "campana",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Campana"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DeshacerEtiquetaRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true,
+                  "title": "Response Post Deshacer Api Validacion  Campana  Deshacer Post"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/validacion/{campana}/importar": {
+      "post": {
+        "tags": [
+          "validacion"
+        ],
+        "summary": "Post Importar Csv",
+        "operationId": "post_importar_csv_api_validacion__campana__importar_post",
+        "parameters": [
+          {
+            "name": "campana",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Campana"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/Body_post_importar_csv_api_validacion__campana__importar_post"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true,
+                  "title": "Response Post Importar Csv Api Validacion  Campana  Importar Post"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/validacion/{campana}/resultados": {
+      "get": {
+        "tags": [
+          "validacion"
+        ],
+        "summary": "Get Resultados Campana",
+        "operationId": "get_resultados_campana_api_validacion__campana__resultados_get",
+        "parameters": [
+          {
+            "name": "campana",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Campana"
+            }
+          },
+          {
+            "name": "particion",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "default": "prueba",
+              "title": "Particion"
+            }
+          },
+          {
+            "name": "ponderado",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "default": true,
+              "title": "Ponderado"
+            }
+          },
+          {
+            "name": "indice",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "default": "dNDVI",
+              "title": "Indice"
+            }
+          },
+          {
+            "name": "con_contexto",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "default": true,
+              "title": "Con Contexto"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true,
+                  "title": "Response Get Resultados Campana Api Validacion  Campana  Resultados Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/validacion/{campana}/kappa": {
+      "get": {
+        "tags": [
+          "validacion"
+        ],
+        "summary": "Get Kappa",
+        "operationId": "get_kappa_api_validacion__campana__kappa_get",
+        "parameters": [
+          {
+            "name": "campana",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Campana"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true,
+                  "title": "Response Get Kappa Api Validacion  Campana  Kappa Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "validacion"
+        ],
+        "summary": "Post Kappa Revision2",
+        "operationId": "post_kappa_revision2_api_validacion__campana__kappa_post",
+        "parameters": [
+          {
+            "name": "campana",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Campana"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/Body_post_kappa_revision2_api_validacion__campana__kappa_post"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true,
+                  "title": "Response Post Kappa Revision2 Api Validacion  Campana  Kappa Post"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/validacion/{campana}/revision2": {
+      "get": {
+        "tags": [
+          "validacion"
+        ],
+        "summary": "Get Descargar Revision2",
+        "operationId": "get_descargar_revision2_api_validacion__campana__revision2_get",
+        "parameters": [
+          {
+            "name": "campana",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Campana"
+            }
+          },
+          {
+            "name": "formato",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "default": "csv",
+              "title": "Formato"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/validacion/{campana}/iou": {
+      "get": {
+        "tags": [
+          "validacion"
+        ],
+        "summary": "Get Iou Info",
+        "operationId": "get_iou_info_api_validacion__campana__iou_get",
+        "parameters": [
+          {
+            "name": "campana",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Campana"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true,
+                  "title": "Response Get Iou Info Api Validacion  Campana  Iou Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "validacion"
+        ],
+        "summary": "Post Iou",
+        "operationId": "post_iou_api_validacion__campana__iou_post",
+        "parameters": [
+          {
+            "name": "campana",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Campana"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/IouRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true,
+                  "title": "Response Post Iou Api Validacion  Campana  Iou Post"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/sngr/eventos": {
+      "get": {
+        "tags": [
+          "sngr"
+        ],
+        "summary": "Get Sngr Eventos",
+        "operationId": "get_sngr_eventos_api_sngr_eventos_get",
+        "parameters": [
+          {
+            "name": "par",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Par"
+            }
+          },
+          {
+            "name": "incendios",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "default": false,
+              "title": "Incendios"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true,
+                  "title": "Response Get Sngr Eventos Api Sngr Eventos Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/sngr/aciertos": {
+      "get": {
+        "tags": [
+          "sngr"
+        ],
+        "summary": "Get Sngr Aciertos",
+        "operationId": "get_sngr_aciertos_api_sngr_aciertos_get",
+        "parameters": [
+          {
+            "name": "par",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "default": "2019-2020",
+              "title": "Par"
+            }
+          },
+          {
+            "name": "variante",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "enum": [
+                "A",
+                "B",
+                "B2",
+                "B2Z"
+              ],
+              "type": "string",
+              "default": "B2",
+              "title": "Variante"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true,
+                  "title": "Response Get Sngr Aciertos Api Sngr Aciertos Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/sngr/controles": {
+      "post": {
+        "tags": [
+          "sngr"
+        ],
+        "summary": "Post Sngr Controles",
+        "operationId": "post_sngr_controles_api_sngr_controles_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SngrControlesRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TrabajoResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/sngr/resumen": {
+      "get": {
+        "tags": [
+          "sngr"
+        ],
+        "summary": "Get Sngr Resumen",
+        "operationId": "get_sngr_resumen_api_sngr_resumen_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "type": "object",
+                  "title": "Response Get Sngr Resumen Api Sngr Resumen Get"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/sngr/cruce-muestra": {
+      "get": {
+        "tags": [
+          "sngr"
+        ],
+        "summary": "Get Sngr Cruce Muestra",
+        "operationId": "get_sngr_cruce_muestra_api_sngr_cruce_muestra_get",
+        "parameters": [
+          {
+            "name": "par",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "default": "2019-2020",
+              "title": "Par"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true,
+                  "title": "Response Get Sngr Cruce Muestra Api Sngr Cruce Muestra Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/lluvia/anual": {
+      "get": {
+        "tags": [
+          "lluvia"
+        ],
+        "summary": "Get Lluvia Anual",
+        "operationId": "get_lluvia_anual_api_lluvia_anual_get",
+        "parameters": [
+          {
+            "name": "producto",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Producto"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true,
+                  "title": "Response Get Lluvia Anual Api Lluvia Anual Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/lluvia/episodios": {
+      "get": {
+        "tags": [
+          "lluvia"
+        ],
+        "summary": "Get Lluvia Episodios",
+        "operationId": "get_lluvia_episodios_api_lluvia_episodios_get",
+        "parameters": [
+          {
+            "name": "desde",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 2030,
+              "minimum": 2001,
+              "default": 2017,
+              "title": "Desde"
+            }
+          },
+          {
+            "name": "producto",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Producto"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "additionalProperties": true
+                  },
+                  "title": "Response Get Lluvia Episodios Api Lluvia Episodios Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/lluvia/climatologia": {
+      "get": {
+        "tags": [
+          "lluvia"
+        ],
+        "summary": "Get Lluvia Climatologia",
+        "operationId": "get_lluvia_climatologia_api_lluvia_climatologia_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "type": "object",
+                  "title": "Response Get Lluvia Climatologia Api Lluvia Climatologia Get"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/lluvia/en-eventos": {
+      "get": {
+        "tags": [
+          "lluvia"
+        ],
+        "summary": "Get Lluvia En Eventos",
+        "operationId": "get_lluvia_en_eventos_api_lluvia_en_eventos_get",
+        "parameters": [
+          {
+            "name": "par",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Par"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "additionalProperties": true
+                  },
+                  "title": "Response Get Lluvia En Eventos Api Lluvia En Eventos Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/zonas": {
+      "get": {
+        "tags": [
+          "zonas"
+        ],
+        "summary": "Get Zonas",
+        "operationId": "get_zonas_api_zonas_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "type": "object",
+                  "title": "Response Get Zonas Api Zonas Get"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/zonas/ranking": {
+      "get": {
+        "tags": [
+          "zonas"
+        ],
+        "summary": "Get Zonas Ranking",
+        "operationId": "get_zonas_ranking_api_zonas_ranking_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "type": "object",
+                  "title": "Response Get Zonas Ranking Api Zonas Ranking Get"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/zonas/coherencia": {
+      "get": {
+        "tags": [
+          "zonas"
+        ],
+        "summary": "Get Zonas Coherencia",
+        "operationId": "get_zonas_coherencia_api_zonas_coherencia_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "type": "object",
+                  "title": "Response Get Zonas Coherencia Api Zonas Coherencia Get"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/pares/{par}/sigmas": {
+      "get": {
+        "tags": [
+          "zonas"
+        ],
+        "summary": "Get Pair Sigmas",
+        "operationId": "get_pair_sigmas_api_pares__par__sigmas_get",
+        "parameters": [
+          {
+            "name": "par",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Par"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true,
+                  "title": "Response Get Pair Sigmas Api Pares  Par  Sigmas Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/parroquias": {
+      "get": {
+        "tags": [
+          "zonas"
+        ],
+        "summary": "Get Parroquias",
+        "operationId": "get_parroquias_api_parroquias_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "additionalProperties": true,
+                    "type": "object"
+                  },
+                  "type": "array",
+                  "title": "Response Get Parroquias Api Parroquias Get"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/eventos": {
+      "get": {
+        "tags": [
+          "eventos"
+        ],
+        "summary": "Get Eventos",
+        "operationId": "get_eventos_api_eventos_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "additionalProperties": true,
+                    "type": "object"
+                  },
+                  "type": "array",
+                  "title": "Response Get Eventos Api Eventos Get"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "eventos"
+        ],
+        "summary": "Post Evento",
+        "operationId": "post_evento_api_eventos_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NuevoEventoRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "type": "object",
+                  "title": "Response Post Evento Api Eventos Post"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/eventos/{event_id}/analisis": {
+      "post": {
+        "tags": [
+          "eventos"
+        ],
+        "summary": "Post Evento Analisis",
+        "operationId": "post_evento_analisis_api_eventos__event_id__analisis_post",
+        "parameters": [
+          {
+            "name": "event_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Event Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EventoAnalisisRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TrabajoResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/datos/auditoria": {
+      "get": {
+        "tags": [
+          "datos"
+        ],
+        "summary": "Get Auditoria Escenas",
+        "operationId": "get_auditoria_escenas_api_datos_auditoria_get",
+        "parameters": [
+          {
+            "name": "inicio",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "default": "2020-01-01",
+              "title": "Inicio"
+            }
+          },
+          {
+            "name": "fin",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "default": "2021-01-01",
+              "title": "Fin"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true,
+                  "title": "Response Get Auditoria Escenas Api Datos Auditoria Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/datos/fuentes": {
+      "get": {
+        "tags": [
+          "datos"
+        ],
+        "summary": "Get Fuentes Externas",
+        "operationId": "get_fuentes_externas_api_datos_fuentes_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "additionalProperties": true,
+                    "type": "object"
+                  },
+                  "type": "array",
+                  "title": "Response Get Fuentes Externas Api Datos Fuentes Get"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/datos/metodologia": {
+      "get": {
+        "tags": [
+          "datos"
+        ],
+        "summary": "Get Metodologia",
+        "operationId": "get_metodologia_api_datos_metodologia_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "type": "object",
+                  "title": "Response Get Metodologia Api Datos Metodologia Get"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/exportar": {
+      "post": {
+        "tags": [
+          "exportacion"
+        ],
+        "summary": "Post Exportar",
+        "operationId": "post_exportar_api_exportar_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ExportarRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/exportar/drive": {
+      "get": {
+        "tags": [
+          "exportacion"
+        ],
+        "summary": "Get Exportar Drive Tasks",
+        "operationId": "get_exportar_drive_tasks_api_exportar_drive_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "additionalProperties": true,
+                    "type": "object"
+                  },
+                  "type": "array",
+                  "title": "Response Get Exportar Drive Tasks Api Exportar Drive Get"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "exportacion"
+        ],
+        "summary": "Post Exportar Drive",
+        "operationId": "post_exportar_drive_api_exportar_drive_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ExportarDriveRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TrabajoResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/trabajos/{job_id}": {
+      "get": {
+        "tags": [
+          "trabajos"
+        ],
+        "summary": "Get Trabajo",
+        "operationId": "get_trabajo_api_trabajos__job_id__get",
+        "parameters": [
+          {
+            "name": "job_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Job Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TrabajoResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "trabajos"
+        ],
+        "summary": "Delete Trabajo",
+        "operationId": "delete_trabajo_api_trabajos__job_id__delete",
+        "parameters": [
+          {
+            "name": "job_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Job Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TrabajoResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/trabajos/{job_id}/eventos": {
+      "get": {
+        "tags": [
+          "trabajos"
+        ],
+        "summary": "Stream Trabajo Eventos",
+        "operationId": "stream_trabajo_eventos_api_trabajos__job_id__eventos_get",
+        "parameters": [
+          {
+            "name": "job_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Job Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "AoiResponse": {
+        "properties": {
+          "descripcion": {
+            "type": "string",
+            "title": "Descripcion"
+          },
+          "limites": {
+            "items": {
+              "type": "number"
+            },
+            "type": "array",
+            "title": "Limites"
+          },
+          "centro": {
+            "items": {
+              "type": "number"
+            },
+            "type": "array",
+            "title": "Centro"
+          },
+          "geojson": {
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Geojson"
+          },
+          "velo_exterior": {
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Velo Exterior"
+          }
+        },
+        "type": "object",
+        "required": [
+          "descripcion",
+          "limites",
+          "centro",
+          "geojson",
+          "velo_exterior"
+        ],
+        "title": "AoiResponse"
+      },
+      "AreaGuardadaRequest": {
+        "properties": {
+          "nombre": {
+            "type": "string",
+            "maxLength": 120,
+            "minLength": 1,
+            "title": "Nombre"
+          },
+          "geometria": {
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Geometria"
+          }
+        },
+        "type": "object",
+        "required": [
+          "nombre",
+          "geometria"
+        ],
+        "title": "AreaGuardadaRequest"
+      },
+      "Body_post_importar_csv_api_validacion__campana__importar_post": {
+        "properties": {
+          "archivo": {
+            "type": "string",
+            "format": "binary",
+            "contentMediaType": "application/octet-stream",
+            "title": "Archivo"
+          }
+        },
+        "type": "object",
+        "required": [
+          "archivo"
+        ],
+        "title": "Body_post_importar_csv_api_validacion__campana__importar_post"
+      },
+      "Body_post_kappa_revision2_api_validacion__campana__kappa_post": {
+        "properties": {
+          "archivo": {
+            "type": "string",
+            "format": "binary",
+            "contentMediaType": "application/octet-stream",
+            "title": "Archivo"
+          }
+        },
+        "type": "object",
+        "required": [
+          "archivo"
+        ],
+        "title": "Body_post_kappa_revision2_api_validacion__campana__kappa_post"
+      },
+      "CapaCatalogo": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "clave": {
+            "type": "string",
+            "title": "Clave"
+          },
+          "nombre": {
+            "type": "string",
+            "title": "Nombre"
+          },
+          "grupo": {
+            "type": "string",
+            "title": "Grupo"
+          },
+          "tipo": {
+            "type": "string",
+            "title": "Tipo"
+          },
+          "tiles": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tiles"
+          },
+          "datos_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Datos Url"
+          },
+          "opacidad": {
+            "type": "number",
+            "title": "Opacidad"
+          },
+          "visible": {
+            "type": "boolean",
+            "title": "Visible"
+          },
+          "leyenda": {
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Leyenda"
+          },
+          "solo_investigador": {
+            "type": "boolean",
+            "title": "Solo Investigador",
+            "default": false
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "clave",
+          "nombre",
+          "grupo",
+          "tipo",
+          "opacidad",
+          "visible",
+          "leyenda"
+        ],
+        "title": "CapaCatalogo"
+      },
+      "CoberturaAnual": {
+        "properties": {
+          "anio": {
+            "type": "integer",
+            "title": "Anio"
+          },
+          "n_escenas": {
+            "type": "integer",
+            "title": "N Escenas"
+          },
+          "cobertura_al_menos_1": {
+            "type": "number",
+            "title": "Cobertura Al Menos 1"
+          },
+          "cobertura_min_obs": {
+            "type": "number",
+            "title": "Cobertura Min Obs"
+          },
+          "mediana_obs": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Mediana Obs"
+          },
+          "calidad": {
+            "type": "string",
+            "title": "Calidad"
+          }
+        },
+        "type": "object",
+        "required": [
+          "anio",
+          "n_escenas",
+          "cobertura_al_menos_1",
+          "cobertura_min_obs",
+          "calidad"
+        ],
+        "title": "CoberturaAnual"
+      },
+      "CrearCampanaRequest": {
+        "properties": {
+          "par": {
+            "type": "string",
+            "title": "Par"
+          },
+          "prefijo": {
+            "type": "string",
+            "title": "Prefijo",
+            "default": "muestra_investigador"
+          },
+          "n_ambas": {
+            "type": "integer",
+            "maximum": 500.0,
+            "minimum": 0.0,
+            "title": "N Ambas",
+            "default": 60
+          },
+          "n_solo_a": {
+            "type": "integer",
+            "maximum": 500.0,
+            "minimum": 0.0,
+            "title": "N Solo A",
+            "default": 40
+          },
+          "n_ninguna": {
+            "type": "integer",
+            "maximum": 1000.0,
+            "minimum": 0.0,
+            "title": "N Ninguna",
+            "default": 60
+          },
+          "semilla": {
+            "type": "integer",
+            "maximum": 1000000.0,
+            "minimum": 0.0,
+            "title": "Semilla",
+            "default": 42
+          },
+          "bloque_km": {
+            "type": "number",
+            "maximum": 50.0,
+            "minimum": 1.0,
+            "title": "Bloque Km",
+            "default": 5.0
+          },
+          "fraccion_prueba": {
+            "type": "number",
+            "maximum": 0.8,
+            "minimum": 0.2,
+            "title": "Fraccion Prueba",
+            "default": 0.5
+          }
+        },
+        "type": "object",
+        "required": [
+          "par"
+        ],
+        "title": "CrearCampanaRequest"
+      },
+      "DeshacerEtiquetaRequest": {
+        "properties": {
+          "interprete": {
+            "type": "string",
+            "title": "Interprete",
+            "default": ""
+          }
+        },
+        "type": "object",
+        "title": "DeshacerEtiquetaRequest"
+      },
+      "ErrorBody": {
+        "properties": {
+          "codigo": {
+            "type": "string",
+            "enum": [
+              "gee_no_autenticado",
+              "gee_timeout",
+              "gee_cuota",
+              "region_demasiado_grande",
+              "no_encontrado",
+              "conflicto_etiqueta",
+              "entrada_invalida"
+            ],
+            "title": "Codigo"
+          },
+          "mensaje": {
+            "type": "string",
+            "title": "Mensaje"
+          },
+          "detalle": {
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Detalle"
+          }
+        },
+        "type": "object",
+        "required": [
+          "codigo",
+          "mensaje"
+        ],
+        "title": "ErrorBody"
+      },
+      "EstadisticasParResponse": {
+        "properties": {
+          "par": {
+            "type": "string",
+            "title": "Par"
+          },
+          "variante": {
+            "type": "string",
+            "title": "Variante"
+          },
+          "total_km2": {
+            "type": "number",
+            "title": "Total Km2"
+          },
+          "variante_a_km2": {
+            "type": "number",
+            "title": "Variante A Km2"
+          },
+          "sin_evidencia_km2": {
+            "type": "number",
+            "title": "Sin Evidencia Km2"
+          },
+          "fraccion_filtrada": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fraccion Filtrada"
+          },
+          "persistencia_verificada": {
+            "type": "boolean",
+            "title": "Persistencia Verificada"
+          },
+          "por_confianza_km2": {
+            "additionalProperties": {
+              "type": "number"
+            },
+            "type": "object",
+            "title": "Por Confianza Km2"
+          }
+        },
+        "type": "object",
+        "required": [
+          "par",
+          "variante",
+          "total_km2",
+          "variante_a_km2",
+          "sin_evidencia_km2",
+          "persistencia_verificada",
+          "por_confianza_km2"
+        ],
+        "title": "EstadisticasParResponse"
+      },
+      "EstadoResponse": {
+        "properties": {
+          "version": {
+            "type": "string",
+            "title": "Version"
+          },
+          "metodo_congelado": {
+            "type": "boolean",
+            "title": "Metodo Congelado"
+          },
+          "huella_metodo": {
+            "type": "string",
+            "title": "Huella Metodo"
+          },
+          "diferencias_metodo": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Diferencias Metodo"
+          },
+          "proyecto_gee": {
+            "type": "string",
+            "title": "Proyecto Gee"
+          },
+          "conexion_gee_ok": {
+            "type": "boolean",
+            "title": "Conexion Gee Ok"
+          },
+          "gee_error": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Gee Error"
+          },
+          "modo_demo": {
+            "type": "boolean",
+            "title": "Modo Demo",
+            "default": false
+          },
+          "variante_defecto": {
+            "type": "string",
+            "title": "Variante Defecto"
+          },
+          "parametros": {
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Parametros"
+          }
+        },
+        "type": "object",
+        "required": [
+          "version",
+          "metodo_congelado",
+          "huella_metodo",
+          "diferencias_metodo",
+          "proyecto_gee",
+          "conexion_gee_ok",
+          "variante_defecto",
+          "parametros"
+        ],
+        "title": "EstadoResponse"
+      },
+      "EventoAnalisisRequest": {
+        "properties": {
+          "pre_dias": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 365.0,
+                "minimum": 15.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pre Dias"
+          },
+          "post_dias": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 365.0,
+                "minimum": 15.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Post Dias"
+          },
+          "radio_km": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 50.0,
+                "minimum": 0.5
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Radio Km"
+          },
+          "orbita": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "DESCENDING",
+                  "ASCENDING"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Orbita"
+          }
+        },
+        "type": "object",
+        "title": "EventoAnalisisRequest"
+      },
+      "ExportarDriveRequest": {
+        "properties": {
+          "tipo": {
+            "type": "string",
+            "enum": [
+              "vector",
+              "raster"
+            ],
+            "title": "Tipo",
+            "default": "vector"
+          },
+          "par": {
+            "type": "string",
+            "title": "Par"
+          },
+          "variante": {
+            "type": "string",
+            "enum": [
+              "A",
+              "B",
+              "B2",
+              "B2Z"
+            ],
+            "title": "Variante",
+            "default": "B2"
+          },
+          "escala": {
+            "type": "integer",
+            "maximum": 30.0,
+            "minimum": 10.0,
+            "title": "Escala",
+            "default": 10
+          },
+          "area_minima_m2": {
+            "type": "number",
+            "minimum": 0.0,
+            "title": "Area Minima M2",
+            "default": 500.0
+          },
+          "carpeta": {
+            "type": "string",
+            "title": "Carpeta",
+            "default": "deslizamientos_cotacachi"
+          },
+          "formato": {
+            "type": "string",
+            "enum": [
+              "SHP",
+              "GeoJSON",
+              "KML",
+              "CSV"
+            ],
+            "title": "Formato",
+            "default": "SHP"
+          }
+        },
+        "type": "object",
+        "required": [
+          "par"
+        ],
+        "title": "ExportarDriveRequest"
+      },
+      "ExportarRequest": {
+        "properties": {
+          "objeto": {
+            "type": "string",
+            "enum": [
+              "candidatos",
+              "region",
+              "validacion"
+            ],
+            "title": "Objeto"
+          },
+          "formato": {
+            "type": "string",
+            "enum": [
+              "gpkg",
+              "geojson",
+              "kml",
+              "csv"
+            ],
+            "title": "Formato"
+          },
+          "par": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Par"
+          },
+          "variante": {
+            "type": "string",
+            "enum": [
+              "A",
+              "B",
+              "B2",
+              "B2Z"
+            ],
+            "title": "Variante",
+            "default": "B2"
+          },
+          "campana": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Campana"
+          },
+          "geometria": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Geometria"
+          },
+          "candidatos": {
+            "anyOf": [
+              {
+                "items": {
+                  "additionalProperties": true,
+                  "type": "object"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Candidatos"
+          },
+          "filtros": {
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Filtros"
+          }
+        },
+        "type": "object",
+        "required": [
+          "objeto",
+          "formato"
+        ],
+        "title": "ExportarRequest"
+      },
+      "GuardarEtiquetaRequest": {
+        "properties": {
+          "etiqueta": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "deslizamiento",
+                  "no_deslizamiento",
+                  "incierto"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Etiqueta"
+          },
+          "causa": {
+            "type": "string",
+            "title": "Causa",
+            "default": ""
+          },
+          "interprete": {
+            "type": "string",
+            "title": "Interprete",
+            "default": ""
+          },
+          "notas": {
+            "type": "string",
+            "title": "Notas",
+            "default": ""
+          },
+          "version": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Version"
+          }
+        },
+        "type": "object",
+        "title": "GuardarEtiquetaRequest"
+      },
+      "HTTPValidationError": {
+        "properties": {
+          "detail": {
+            "items": {
+              "$ref": "#/components/schemas/ValidationError"
+            },
+            "type": "array",
+            "title": "Detail"
+          }
+        },
+        "type": "object",
+        "title": "HTTPValidationError"
+      },
+      "IouRequest": {
+        "properties": {
+          "par": {
+            "type": "string",
+            "title": "Par"
+          },
+          "referencia": {
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Referencia"
+          }
+        },
+        "type": "object",
+        "required": [
+          "par",
+          "referencia"
+        ],
+        "title": "IouRequest"
+      },
+      "NuevoEventoRequest": {
+        "properties": {
+          "nombre": {
+            "type": "string",
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Nombre"
+          },
+          "fecha": {
+            "type": "string",
+            "title": "Fecha"
+          },
+          "lat": {
+            "type": "number",
+            "maximum": 90.0,
+            "minimum": -90.0,
+            "title": "Lat"
+          },
+          "lon": {
+            "type": "number",
+            "maximum": 180.0,
+            "minimum": -180.0,
+            "title": "Lon"
+          },
+          "radio_km": {
+            "type": "number",
+            "maximum": 50.0,
+            "minimum": 0.5,
+            "title": "Radio Km",
+            "default": 3.0
+          },
+          "fuente": {
+            "type": "string",
+            "title": "Fuente",
+            "default": ""
+          }
+        },
+        "type": "object",
+        "required": [
+          "nombre",
+          "fecha",
+          "lat",
+          "lon"
+        ],
+        "title": "NuevoEventoRequest"
+      },
+      "ParItem": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "etiqueta": {
+            "type": "string",
+            "title": "Etiqueta"
+          },
+          "anio_inicio": {
+            "type": "integer",
+            "title": "Anio Inicio"
+          },
+          "anio_fin": {
+            "type": "integer",
+            "title": "Anio Fin"
+          },
+          "anio_persistencia": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Anio Persistencia"
+          },
+          "calidad": {
+            "type": "string",
+            "title": "Calidad"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "etiqueta",
+          "anio_inicio",
+          "anio_fin",
+          "calidad"
+        ],
+        "title": "ParItem"
+      },
+      "RegionAnalisisRequest": {
+        "properties": {
+          "geometria": {
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Geometria"
+          },
+          "par": {
+            "type": "string",
+            "title": "Par"
+          },
+          "variante": {
+            "type": "string",
+            "enum": [
+              "A",
+              "B",
+              "B2",
+              "B2Z"
+            ],
+            "title": "Variante",
+            "default": "B2"
+          },
+          "parametros": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Parametros"
+          }
+        },
+        "type": "object",
+        "required": [
+          "geometria",
+          "par"
+        ],
+        "title": "RegionAnalisisRequest"
+      },
+      "RegionPerfilRequest": {
+        "properties": {
+          "linea": {
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Linea"
+          },
+          "par": {
+            "type": "string",
+            "title": "Par",
+            "default": "2019-2020"
+          },
+          "n": {
+            "type": "integer",
+            "maximum": 256.0,
+            "minimum": 4.0,
+            "title": "N",
+            "default": 128
+          }
+        },
+        "type": "object",
+        "required": [
+          "linea"
+        ],
+        "title": "RegionPerfilRequest"
+      },
+      "RegionResumenRequest": {
+        "properties": {
+          "geometria": {
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Geometria"
+          },
+          "par": {
+            "type": "string",
+            "title": "Par"
+          }
+        },
+        "type": "object",
+        "required": [
+          "geometria",
+          "par"
+        ],
+        "title": "RegionResumenRequest"
+      },
+      "SngrControlesRequest": {
+        "properties": {
+          "par": {
+            "type": "string",
+            "title": "Par"
+          },
+          "variante": {
+            "type": "string",
+            "enum": [
+              "A",
+              "B",
+              "B2",
+              "B2Z"
+            ],
+            "title": "Variante",
+            "default": "B2"
+          },
+          "n_azar": {
+            "type": "integer",
+            "maximum": 3000.0,
+            "minimum": 50.0,
+            "title": "N Azar",
+            "default": 1000
+          },
+          "n_anillo": {
+            "type": "integer",
+            "maximum": 50.0,
+            "minimum": 5.0,
+            "title": "N Anillo",
+            "default": 20
+          }
+        },
+        "type": "object",
+        "required": [
+          "par"
+        ],
+        "title": "SngrControlesRequest"
+      },
+      "TrabajoResponse": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "tipo": {
+            "type": "string",
+            "title": "Tipo"
+          },
+          "estado": {
+            "type": "string",
+            "enum": [
+              "en_cola",
+              "ejecutando",
+              "listo",
+              "error",
+              "cancelado"
+            ],
+            "title": "Estado"
+          },
+          "progreso": {
+            "type": "number",
+            "maximum": 1.0,
+            "minimum": 0.0,
+            "title": "Progreso"
+          },
+          "mensaje": {
+            "type": "string",
+            "title": "Mensaje",
+            "default": ""
+          },
+          "resultado": {
+            "title": "Resultado"
+          },
+          "error": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ErrorBody"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "creado_utc": {
+            "type": "string",
+            "title": "Creado Utc"
+          },
+          "actualizado_utc": {
+            "type": "string",
+            "title": "Actualizado Utc"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "tipo",
+          "estado",
+          "progreso",
+          "creado_utc",
+          "actualizado_utc"
+        ],
+        "title": "TrabajoResponse"
+      },
+      "ValidationError": {
+        "properties": {
+          "loc": {
+            "items": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "integer"
+                }
+              ]
+            },
+            "type": "array",
+            "title": "Location"
+          },
+          "msg": {
+            "type": "string",
+            "title": "Message"
+          },
+          "type": {
+            "type": "string",
+            "title": "Error Type"
+          },
+          "input": {
+            "title": "Input"
+          },
+          "ctx": {
+            "type": "object",
+            "title": "Context"
+          }
+        },
+        "type": "object",
+        "required": [
+          "loc",
+          "msg",
+          "type"
+        ],
+        "title": "ValidationError"
+      }
+    }
+  }
+}

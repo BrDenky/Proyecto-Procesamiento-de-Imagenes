@@ -3,10 +3,16 @@ __pycache__/
 *.egg-info/
 .pytest_cache/
 .ruff_cache/
+.coverage
 # resultados/ se versiona: son las tablas que respaldan las cifras del informe.
 .ipynb_checkpoints/
 .streamlit/secrets.toml
 *.tmp
 resultados/precalculo/
+web/node_modules/
+web/dist/
+web/coverage/
+web/test-results/
+web/playwright-report/
 # Copia original entregada por el profesor; la versión usada está en data/aoi/
 Cotacachi/

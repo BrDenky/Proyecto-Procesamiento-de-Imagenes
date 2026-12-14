@@ -30,6 +30,10 @@ DATASETS = {
     "cultivos_dinamicos": "GOOGLE/DYNAMICWORLD/V1",
     "susceptibilidad_iige": "IIGE Mapa de Susceptibilidad 2013 (1:1 000 000)",
     "limite_respaldo": "FAO/GAUL/2025/level2",
+    "precipitacion_chirps": "UCSB-CHG/CHIRPS/DAILY",
+    "precipitacion_imerg": "NASA/GPM_L3/IMERG_V07",
+    "precipitacion_era5": "ECMWF/ERA5_LAND/DAILY_AGGR",
+    "cuencas_hydrosheds": "WWF/HydroSHEDS/v1/Basins/hybas_6",
 }
 
 
@@ -87,9 +91,14 @@ def method_differences(saved: dict[str, Any], settings: Settings) -> list[str]:
     # app muestre B por defecto: la variante es propiedad de esa muestra. Una muestra v1 (B) sí
     # avisa si la app pasa a B2, porque entonces lo que se ve ya no es el método de la muestra.
     sections = METHOD_SECTIONS
-    if saved.get("deteccion", {}).get("variant_mode") == "B2":
-        current.setdefault("deteccion", {})["variant_mode"] = "B2"
-        sections = (*METHOD_SECTIONS, "variante_b2")
+    saved_mode = saved.get("deteccion", {}).get("variant_mode")
+    if saved_mode in ("B2", "B2Z"):
+        current.setdefault("deteccion", {})["variant_mode"] = saved_mode
+        sections = (
+            (*METHOD_SECTIONS, "variante_b2", "zonificacion")
+            if saved_mode == "B2Z"
+            else (*METHOD_SECTIONS, "variante_b2")
+        )
     diffs = []
     for section in sections:
         old, new = saved.get(section, {}), current.get(section, {})

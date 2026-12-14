@@ -3,12 +3,13 @@
 from __future__ import annotations
 
 from dataclasses import replace
-from datetime import date
+from datetime import date, timedelta
 
+import pandas as pd
 import streamlit as st
 from streamlit_folium import st_folium
 
-from deslizamientos.config import PROJECT_ROOT
+from deslizamientos.config import PROJECT_ROOT, S2_FIRST_YEAR
 from deslizamientos.domain.events import (
     EventError,
     KnownEvent,
@@ -17,8 +18,9 @@ from deslizamientos.domain.events import (
     events_to_csv,
     parse_events_csv,
 )
+from deslizamientos.domain.precipitation import episode_to_event, rain_at
 
-from .. import maps, services
+from .. import charts, maps, services
 from ..context import AppContext
 
 EVENTS_FILE = PROJECT_ROOT / "data" / "eventos_conocidos.csv"
@@ -44,12 +46,28 @@ def render(ctx: AppContext) -> None:
         "campo), compare ventanas **antes/después** del evento en un radio alrededor del punto, "
         "con Sentinel-2 (óptico) y Sentinel-1 (radar, no le afectan las nubes)."
     )
-    events = _events()
-    _event_inputs(events)
+    source_mode = st.radio(
+        "Origen de eventos",
+        ["Archivo / SNGR", "Episodios de lluvia"],
+        horizontal=True,
+        key="events_source_mode",
+    )
+
+    if source_mode == "Episodios de lluvia":
+        pc = ctx.settings.precipitacion
+        try:
+            eps = services.rain_episodes(pc, ctx.aoi_key, start_year=S2_FIRST_YEAR)
+            events = [episode_to_event(ep) for ep in reversed(eps)]
+        except Exception as exc:
+            st.info(f"No se pudieron cargar episodios de lluvia: {exc}")
+            events = []
+    else:
+        events = _events()
+        _event_inputs(events)
+
     if not events:
         st.info(
-            f"No hay eventos cargados. Agregue uno arriba o cree `{EVENTS_FILE.relative_to(PROJECT_ROOT)}` "
-            "con columnas `nombre,fecha,lat,lon,radio_km,fuente`."
+            f"No hay eventos disponibles para mostrar en `{source_mode}`."
         )
         return
 
@@ -57,10 +75,12 @@ def render(ctx: AppContext) -> None:
     idx = st.selectbox("Evento", range(len(events)), format_func=lambda i: labels[i])
     event = events[idx]
     cfg = ctx.settings.eventos
+    default_pre = 60 if source_mode == "Episodios de lluvia" else cfg.pre_days
+    default_post = 60 if source_mode == "Episodios de lluvia" else cfg.post_days
 
     c1, c2, c3 = st.columns(3)
-    pre_days = c1.number_input("Días antes", 30, 730, cfg.pre_days, step=30)
-    post_days = c2.number_input("Días después", 30, 730, cfg.post_days, step=30)
+    pre_days = c1.slider("Días antes", 15, 365, min(365, default_pre), step=15)
+    post_days = c2.slider("Días después", 15, 365, min(365, default_post), step=15)
     radius = c3.number_input(
         "Radio (km)", 0.5, 50.0, float(event.radius_km or cfg.radius_km), step=0.5
     )
@@ -84,6 +104,8 @@ def render(ctx: AppContext) -> None:
             f"En la serie anual, el par más limpio para este evento es **{bracket[0]}→{bracket[1]}** "
             "(el composite del propio año mezcla escenas previas y posteriores)."
         )
+
+    _event_precipitation_block(ctx, event)
 
     if st.button("Analizar evento", type="primary"):
         st.session_state[_REQUEST_KEY] = (event, settings.eventos)
@@ -171,3 +193,46 @@ def _event_inputs(events: list[KnownEvent]) -> None:
                 "eventos_conocidos.csv",
                 "text/csv",
             )
+
+
+def _event_precipitation_block(ctx: AppContext, event: KnownEvent) -> None:
+    pc = ctx.settings.precipitacion
+    try:
+        y0 = max(pc.base_inicio, event.date.year - 1)
+        y1 = min(date.today().year, event.date.year + 1)
+        grid = services.rain_grid(pc, ctx.aoi_key, pc.producto_principal, y0, y1)
+        clim = services.rain_climatology(pc, ctx.aoi_key, pc.producto_principal)
+        pr = rain_at(
+            grid,
+            clim,
+            event.lat,
+            event.lon,
+            event.date,
+            pc.ventanas_dias,
+            tolerance_days=pc.tolerancia_evento_dias,
+        )
+        if pr.pixel is None:
+            return
+        cols = st.columns(len(pc.ventanas_dias))
+        for col, w in zip(cols, sorted(pc.ventanas_dias), strict=True):
+            v = pr.acc_mm[w]
+            pct = pr.percentile[w]
+            val_txt = "n/d" if v != v else f"{v:.1f} mm"
+            pct_txt = None if pct != pct else f"P{pct:.0f}"
+            col.metric(f"Lluvia {w} d ({pr.product.upper()})", val_txt, pct_txt)
+
+        iy, ix = pr.pixel
+        d0 = event.date - timedelta(days=30)
+        d1 = event.date + timedelta(days=10)
+        dates_py = pd.to_datetime(grid.dates)
+        mask = (dates_py.date >= d0) & (dates_py.date <= d1)
+        series = pd.Series(grid.values[mask, iy, ix], index=dates_py[mask])
+        p95_daily = float(clim.quantile_for(min(pc.ventanas_dias), 95.0)[iy, ix]) / max(
+            1, min(pc.ventanas_dias)
+        )
+        st.plotly_chart(
+            charts.event_rain_chart(series, pr.used_date, p95_daily, pc.ventanas_dias),
+            width="stretch",
+        )
+    except Exception as exc:
+        st.info(f"Serie de lluvia no disponible para el evento: {exc}")

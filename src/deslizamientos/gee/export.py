@@ -31,10 +31,10 @@ def candidate_polygons(
     Se vectoriza la máscara binaria (no el puntaje) para no fragmentar una misma cicatriz en
     varios polígonos; el puntaje máximo de cada polígono se guarda como atributo.
 
-    ``variant`` puede ser ``"A"``, ``"B"`` o ``"B2"``.
+    ``variant`` puede ser ``"A"``, ``"B"``, ``"B2"`` o ``"B2Z"`` (B2 y B2Z usan ``mask_b``).
     """
-    if variant not in ("A", "B", "B2"):
-        raise ValueError("variant debe ser 'A', 'B' o 'B2'.")
+    if variant not in ("A", "B", "B2", "B2Z"):
+        raise ValueError("variant debe ser 'A', 'B', 'B2' o 'B2Z'.")
     source = change.mask_a if variant == "A" else change.mask_b
     binary = source.eq(1).selfMask().toInt().rename("candidate")
     polygons = binary.reduceToVectors(

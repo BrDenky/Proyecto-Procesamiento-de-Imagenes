@@ -77,6 +77,7 @@ def enrich_samples(
     series: Sequence[YearPair],
     samples: Sequence[ValidationSample],
     scale: int = 10,
+    rain: tuple[Any, Any, int] | None = None,
 ) -> list[ValidationSample]:
     """Muestrea en una sola petición GEE los atributos de Fase 0 sobre los puntos existentes."""
     if not samples:
@@ -137,6 +138,15 @@ def enrich_samples(
         iige_classes = [None] * len(samples)
 
     enriched: list[ValidationSample] = []
+    rain_grid, rain_clim, rain_win = rain if rain is not None else (None, None, 5)
+    pair_rain_fn = None
+    acc_cache = None
+    if rain_grid is not None and rain_clim is not None:
+        from deslizamientos.domain.precipitation import pair_rain_summary, rolling_sum
+
+        pair_rain_fn = pair_rain_summary
+        acc_cache = rolling_sum(rain_grid.values, rain_win)
+
     for sample, iige_cls in zip(samples, iige_classes, strict=True):
         props = by_id.get(sample.id, {})
         attrs = dict(sample.attrs)
@@ -145,6 +155,21 @@ def enrich_samples(
                 attrs[key] = float(iige_cls) if iige_cls is not None else attrs.get(key)
             elif key in props:
                 attrs[key] = props[key]
+        if pair_rain_fn is not None:
+            pr_sum = pair_rain_fn(
+                rain_grid,
+                rain_clim,
+                sample.lat,
+                sample.lon,
+                pair.year_from,
+                pair.year_to,
+                rain_win,
+                _acc_cache=acc_cache,
+            )
+            attrs["rain5_max_pair"] = pr_sum["max_acc_mm"]
+            attrs["rain5_pct_max_pair"] = pr_sum["max_percentile"]
+            attrs["rain_days_p95_pair"] = pr_sum["days_over_p95"]
+            attrs["rain_anom_pair"] = pr_sum["anomaly_pct"]
         enriched.append(replace(sample, attrs=attrs))
     return enriched
 

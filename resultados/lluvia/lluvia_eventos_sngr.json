@@ -1,0 +1,28 @@
+{
+  "generado_utc": "2026-12-10T03:31:09+00:00",
+  "version_paquete": "2.1.0",
+  "producto": "chirps",
+  "coleccion": "UCSB-CHG/CHIRPS/DAILY",
+  "resolucion_grados": 0.05,
+  "convencion_dia": "Día nativo CHIRPS (~06:00–06:00 UTC, timestamp 00:00 UTC)",
+  "periodo_base": [
+    2001,
+    2025
+  ],
+  "ventanas_dias": [
+    3,
+    5,
+    10
+  ],
+  "ventana_episodio_dias": 5,
+  "percentil_episodio": 95.0,
+  "provisional_from": null,
+  "rango_fechas": [
+    "2009-01-01",
+    "2023-12-31"
+  ],
+  "dias_faltantes_n": 0,
+  "filas": 93,
+  "tolerancia_dias": 1,
+  "producto_control": "imerg"
+}

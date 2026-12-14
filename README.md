@@ -5,15 +5,35 @@ cantón Cotacachi (Imbabura, Ecuador) con Sentinel-2, Sentinel-1 y el Copernicus
 Earth Engine. Implementa el diseño experimental propuesto en la revisión de literatura del
 proyecto (`Literature Review (1).pdf`, sección 6; `Presentation (1).pptx`, diapositivas 13–15).
 
-> **¿Primera vez?** Lea **[GUIA_DE_USO.md](GUIA_DE_USO.md)** (lenguaje sencillo) y abra la app
-> con doble clic en **`iniciar_app.bat`**.
+> **¿Primera vez?** Lea **[GUIA_DE_USO.md](GUIA_DE_USO.md)** (lenguaje sencillo para geólogos e intérpretes).
+> Para iniciar la nueva aplicación web (FastAPI + React/MapLibre 3D): `deslizamientos-web` (o `DESLIZAMIENTOS_DEMO=1 deslizamientos-web` sin credenciales de GEE).
+> Durante la transición previa al cierre de la campaña `zonas_b2_b2z`, la interfaz anterior en Streamlit sigue disponible con `streamlit run app.py` o `iniciar_app.bat`.
 
 | Archivo | Qué es |
 |---|---|
-| `GUIA_DE_USO.md` | Guía sencilla: qué hace, qué hay de nuevo, cómo usar cada pestaña y cómo validar |
-| `deteccion_deslizamientos_cotacachi_v3.ipynb` | Avance actual (v3): auditoría, variantes A/B, factores de confusión, diseño de la validación |
-| `data/validacion/` | Muestra de validación 2019→2020 (CSV para etiquetar, KML para Google Earth Pro, JSON de trazabilidad) |
-| `resultados/` | Tablas, inventarios y auditorías generados |
+| `GUIA_DE_USO.md` | Guía práctica para geólogos: Explorar 3D, selección de área, validación ciega por teclado, Resultados y Datos |
+| `src/deslizamientos/servicios/` | Capa de servicios compartida sin dependencia de Streamlit (caché en memoria + disco) |
+| `src/deslizamientos/api/` | Backend FastAPI (52 endpoints REST + SSE, proxy de teselas GEE con caché en disco, modo demo) |
+| `web/` | Frontend TypeScript + React 19 + MapLibre GL JS 5 (3D) + deck.gl 9 + Terra Draw + ECharts 5 |
+| `deteccion_deslizamientos_cotacachi_v3.ipynb` | Avance histórico (v3): auditoría, variantes A/B, factores de confusión, diseño de la validación |
+| `data/validacion/` | Muestras de validación (CSV para etiquetar, KML para Google Earth Pro, JSON de trazabilidad) |
+| `resultados/` | Tablas, inventarios, auditorías, `openapi.json` y precálculo |
+
+## Aplicación web 3D (FastAPI + React + MapLibre + deck.gl)
+
+Se implementó la arquitectura web completa descrita en `plan_aplicacion_web.md` manteniendo congelado el método científico (`v2.1.0`, `config.toml`, `domain/`, `gee/`, `imagery/`, `store.py`) y reutilizando el 100 % del precálculo existente en `resultados/precalculo/`.
+
+- **4 secciones de primer nivel:**
+  1. **Explorar (`/explorar`)**: mapa 3D con terreno real (Copernicus DEM GLO-30 vía proxy Terrarium), 4 grupos de capas, línea de tiempo interactiva con indicadores de calidad por par, filtros instantáneos del lado del cliente (< 100 ms), selección de área (polígono, rectángulo, radio, parroquia, zona o GeoJSON/KML/ZIP), análisis local en el área seleccionada (≤ 150 km²), perfil topográfico, modo comparar antes/después, búsqueda global (`Ctrl+K`) en WGS84 y UTM 17N, inspector lateral y exportación directa a **GeoPackage (`.gpkg` multicapa para QGIS)**, GeoJSON, KML, CSV y Google Drive.
+  2. **Validar (`/validar`)**: 4 campañas descubiertas automáticamente (`zonas_b2_b2z`, `muestra_confirmacion_v2_2019_2020`, `muestra_2019_2020`, `muestra_episodio_20240102`), ceguera garantizada en backend y frontend (sin exponer estrato, zona ni predicción), escritura atómica con bloqueo de archivo (`filelock`) y control optimista de versión (`409`), precarga anticipada de los 2 puntos siguientes, atajos de teclado (`D`/`N`/`I`, `1`–`9`, `←`/`→`, `Z` deshacer, `Espacio` pantalla completa, `G` Google Earth), segunda revisión ciega y kappa de Cohen.
+  3. **Resultados (`/resultados`)**: resumen ejecutivo, métricas ponderadas (Olofsson + IC95 % bootstrap), calibración de umbrales, IoU contra polígonos de referencia, contraste SNGR (prueba exacta de Fisher), comparación B2 vs B2Z, serie temporal 2019–2025 y zonificación altitudinal.
+  4. **Datos y método (`/datos`)**: cobertura Sentinel-2 y auditoría por escena, precipitación (CHIRPS / IMERG / ERA5-Land), zonificación (4 zonas), catálogo de 16 fuentes, metodología con ecuaciones congeladas y registro de eventos conocidos.
+- **Modo investigador:** activable desde el candado 🔒 del método en la barra superior para probar escenarios en memoria (*«Escenario no oficial»*) sin alterar `config.toml` ni las muestras congeladas.
+- **Proxy de teselas y precálculo de teselas:** ninguna URL o token de Earth Engine se envía al navegador; las teselas se sirven desde `/api/teselas/{id}/{z}/{x}/{y}.png` con caché en disco en `resultados/precalculo/teselas/` y recorte estricto al AOI + 0,05° (`204 No Content` fuera). Para precalcular el bloque inicial:
+
+```bash
+deslizamientos teselas precalcular --zoom 9-14
+```
 
 ## Estado actual v2.0 (metodología revisada y evaluada)
 
@@ -27,6 +47,45 @@ Tras etiquetar la muestra `data/validacion/muestra_2019_2020.csv` (160 puntos, 1
   - Serie 2019–2025: `B2` reduce el área candidata entre **29,3 % y 78,7 %** frente a `B v1` (`1,415 km²` vs `5,535 km²` en 2019→2020) manteniendo razón de detección SNGR sobre el cantón de **×2,13 a ×3,10** (`p ≤ 0,068`).
 - **Modelo probabilístico ML (`resultados/modelo_probabilidad.pkl`):** `HistGradientBoosting` sobre 24 variables (espectro, terreno, contexto, IIGE y métricas geométricas de forma en `domain/shapes.py`). Logró `AP = 0,4794` (`P@10 = 0,600`) en validación cruzada espacial sobre `calibracion`, pero su corte binario fijo (`0,546`) no generalizó en bloques no vistos (`0 TP, 0 FP` en `prueba`); por ello `B2` es el detector binario vigente y `prob_deslizamiento` se muestra como puntaje continuo experimental para ordenamiento en `Detección` y `Contraste SNGR`.
 - **Reporte completo y trazabilidad:** ver [`resultados/experimentos/reporte_v1_vs_v2.md`](resultados/experimentos/reporte_v1_vs_v2.md), [`resultados/experimentos/resumen_fase3.md`](resultados/experimentos/resumen_fase3.md) y [`resultados/experimentos/registro.csv`](resultados/experimentos/registro.csv).
+
+## Precipitación satelital (v2.1)
+
+Incorpora lluvia diaria satelital para el cantón como **contexto temporal, contraste con eventos SNGR y disparo de análisis por episodio** (sin filtrar espacialmente candidatos de 10 m, debido a la resolución gruesa de 5,5–11 km; ver [`plan_precipitacion.md`](plan_precipitacion.md)).
+
+### Productos y roles (`[precipitacion]` en `config.toml`, base `2001–2025`)
+
+| Producto | Colección Earth Engine | Resolución | Rol y convención |
+|---|---|---|---|
+| **CHIRPS diario** | `UCSB-CHG/CHIRPS/DAILY` | 0,05° (~5,5 km) | **Principal**: acumulados 3/5/10 d, percentiles por píxel, episodios (`≥ P95`) y contexto anual (`~06:00–06:00 UTC`). |
+| **GPM IMERG V07** | `NASA/GPM_L3/IMERG_V07` | 0,1° (~11 km) | **Control de robustez**: suma de pasos semihorarios al día local de Ecuador (`UTC−5`: `[D 05:00 UTC, D+1 05:00 UTC)`). Posterior a `2025-09-30` marcado como provisional y excluido de la base climatológica. |
+| **ERA5-Land diario** | `ECMWF/ERA5_LAND/DAILY_AGGR` | 0,1° (~11 km) | **Solo percentiles y anomalías** (`total_precipitation_sum × 1000`); excluido en totales absolutos por sesgo húmedo en los Andes (~3 600–4 300 mm/año vs ~1 500–2 200 mm/año). |
+
+### Comandos CLI y salidas
+
+```bash
+deslizamientos lluvia descargar --desde 2001 --hasta 2026
+deslizamientos lluvia resumen
+deslizamientos lluvia episodios --desde 2017
+deslizamientos lluvia eventos
+deslizamientos lluvia muestra --muestra data/validacion/muestra_2019_2020.csv --desde 2019 --hasta 2020
+```
+
+- `deslizamientos precalcular` ahora incluye la descarga y climatología de lluvia (`--sin-lluvia` la omite); los años cerrados se guardan en `resultados/precalculo/lluvia_grilla/` y el año en curso no se cachea en disco.
+- Todas las salidas tabulares quedan en [`resultados/lluvia/`](resultados/lluvia/LEEME.md) acompañadas de un archivo `.json` de trazabilidad (`version_paquete: 2.1.0`).
+
+### Resultados verificados y decisiones
+
+- **Climatología base `2001–2025` (CHIRPS):** media anual cantonal de **1 680,4 mm**, régimen bimodal con máximos en marzo–abril (**256,3** y **244,3 mm**) y mínimos en julio–agosto (**48,0** y **43,6 mm**).
+- **Acuerdo entre productos (5 días, `9 435` días comunes `2001–2026`):** `r = 0,7351` (Pearson), `ρ = 0,7643` (Spearman), cociente IMERG/CHIRPS `1,039`, fracción de episodios coincidentes `0,435`.
+- **Contraste sobre 93 eventos SNGR (`2011–2023`):** en ventana de 5 días con `--tolerancia 0`, mediana **46,61 mm**, **64,8 % > P80** y **AUC = 0,8023** (`0,7247` frente a controles de diciembre–mayo); con tolerancia por defecto (`±1 día`), mediana **49,4 mm** y **69,2 % > P80**.
+- **Catálogo de episodios (`2017–2026`):** **102** episodios CHIRPS (`≥ P95`, 19 con eventos SNGR), incluyendo `EP-20240102-chirps` (`2023-12-19` a `2024-01-09`, pico `310,64 mm` / `P99,41`, 11 eventos SNGR).
+- **Experimento ML P8 (`resultados/experimentos/fase4_lluvia.py`, [`resumen_fase4.md`](resultados/experimentos/resumen_fase4.md)):** en validación cruzada espacial sobre `calibracion` (53 candidatos), la referencia sin lluvia (`F4-LLUVIA-a-cal`) obtuvo `AP = 0,4794` (`P@10 = 0,600`); tanto el paquete completo de lluvia (`F4-LLUVIA-b-cal`: `AP = 0,4810`, `P@10 = 0,500`, con `rain5_max_pair` redundante `ρ = -0,86` respecto a elevación) como `rain5_pct_max_pair` solo (`F4-LLUVIA-c-cal`: `AP = 0,4763`, `P@10 = 0,500`) quedaron **`descartado`** según la regla prefijada. `modelo_probabilidad.pkl` y `prueba` no se modificaron.
+- **Análisis exploratorio por episodio P7 (`resultados/lluvia/analizar_episodios.py`, [`analisis_episodios.md`](resultados/lluvia/analisis_episodios.md)):** evaluó 5 episodios (`EP-20240102-chirps`, `EP-20211211-chirps`, `EP-20230426-chirps` y 2 controles) con ventanas ±60/±90 d frente al par anual y sorteó una muestra independiente de 30 puntos (`data/validacion/muestra_episodio_20240102.csv`), lista para fotointerpretación ciega.
+
+### Limitaciones y referencias
+
+- La escala de grilla (~5,5–11 km) promedia microcuencas y no discrimina cicatrices individuales; los productos satelitales tienden a subestimar tormentas convectivas locales y gradientes orográficos de Intag; IMERG reciente (`> 2025-09-30`) es provisional; y aún no hay series locales de estaciones INAMHI en el repositorio para calibración en tierra.
+- **Referencias:** Funk et al. (2015) para CHIRPS; Huffman et al. (NASA) para IMERG V07; Muñoz Sabater et al. (2021) para ERA5-Land; Notti et al. (2023) para el análisis por eventos de lluvia.
 
 ### Avance anterior v0.3 (11 de noviembre de 2026)
 
@@ -207,9 +266,12 @@ src/deslizamientos/
     validation.py            estratos, muestra estratificada, IoU, miniaturas
     analysis.py              fachada que arma todo desde la configuración
     stats.py  export.py      únicas funciones que hacen peticiones (getInfo / tareas)
-  app/                       interfaz Streamlit (servicios cacheados + vistas)
-  cli.py                     línea de comandos
-tests/                       pytest (unitarias + integración opcional con GEE)
+  servicios/                 lógica de aplicación sin Streamlit (caché en memoria + disco)
+  api/                       servidor FastAPI (routers REST, SSE de trabajos, proxy teselas, demo)
+  app/                       interfaz Streamlit (mantenida en transición; delega en servicios/)
+  cli.py                     línea de comandos (incluye `teselas precalcular`)
+web/                         aplicación frontend TypeScript + React 19 + MapLibre 3D + deck.gl
+tests/                       pytest (unitarias, API/contrato FastAPI e integración opcional GEE)
 data/aoi/                    límite oficial CONALI del cantón (Cotacachi.shp + .shx .dbf .prj)
 data/eventos_conocidos.csv   plantilla de eventos
 data/validacion/             muestras de validación (CSV, KML, JSON)
@@ -248,11 +310,50 @@ barra lateral. La cuenta autenticada debe tener el rol *Service Usage Consumer* 
 
 ## Uso
 
+### Aplicación web (recomendada)
+
+Producción local (FastAPI sirve el frontend compilado en `web/dist` + `/api/docs`):
+
+```bash
+deslizamientos-web
+```
+
+Modo demostración sin credenciales de Google Earth Engine (usa fixtures locales y copia aislada de las muestras de validación):
+
+```bash
+# PowerShell
+$env:DESLIZAMIENTOS_DEMO="1"; deslizamientos-web
+```
+
+Desarrollo simultáneo (API en `:8000` + Vite HMR en `:5173`, también configurado en `.claude/launch.json`):
+
+```bash
+uvicorn deslizamientos.api.main:create_app --factory --reload --port 8000
+cd web && npm run dev
+```
+
+Compilación y pruebas del frontend (`web/`):
+
+```bash
+cd web
+npm run typecheck
+npm run lint
+npm run test:cov
+npm run build
+npx playwright test
+```
+
+### Interfaz anterior (transición)
+
 ```bash
 streamlit run app.py
 ```
 
-Línea de comandos (corridas reproducibles):
+### Línea de comandos (corridas reproducibles)
+
+```bash
+deslizamientos teselas precalcular --zoom 9-14
+```
 
 ```bash
 deslizamientos cobertura

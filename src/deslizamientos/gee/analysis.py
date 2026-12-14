@@ -36,6 +36,12 @@ class Analysis:
         return terrain_mod.terrain(self.aoi)
 
     @cached_property
+    def zone_layer(self) -> tuple[ee.Image, int]:
+        from deslizamientos.gee import zoning as zoning_gee
+
+        return zoning_gee.zone_image(self.settings.zonificacion, self.aoi)
+
+    @cached_property
     def allowed(self) -> ee.Image:
         return landcover.allowed_mask(self.settings.deteccion)
 
@@ -73,8 +79,8 @@ class Analysis:
 
     def pair_change(self, pair: YearPair, variant: str | None = None) -> detection.ChangeResult:
         mode = variant or self.settings.deteccion.variant_mode
-        if mode == "B2":
-            return self.pair_change_b2(pair)
+        if mode in ("B2", "B2Z"):
+            return self.pair_change_b2(pair, use_zones=(mode == "B2Z"))
         after = self.annual(pair.persistence_year) if pair.persistence_year else None
         return detection.detect_change(
             pre=self.annual(pair.year_from),
@@ -88,8 +94,15 @@ class Analysis:
             region=self.aoi,
         )
 
-    def pair_change_b2(self, pair: YearPair) -> detection.ChangeResult:
+    def pair_change_b2(self, pair: YearPair, use_zones: bool | None = None) -> detection.ChangeResult:
         b2 = self.settings.variante_b2
+        zc = self.settings.zonificacion
+        active_zones = (
+            use_zones
+            if use_zones is not None
+            else (self.settings.deteccion.variant_mode == "B2Z" or zc.modo == "zonas")
+        )
+        zones_img, n_zones = self.zone_layer if active_zones else (None, 0)
         after = self.annual_b2(pair.persistence_year) if pair.persistence_year else None
         jrc_water = (
             confounders.jrc_water_mask(b2.jrc_water_margin_m)
@@ -110,6 +123,10 @@ class Analysis:
             jrc_water=jrc_water,
             dw_crops=dw_crops,
             hand=hand,
+            zones=zones_img,
+            n_zones=n_zones,
+            sigma_min_pixeles=zc.sigma_min_pixeles,
+            transicion_m=zc.transicion_m,
         )
 
     def pair_polygon_extras(self, pair: YearPair, change: detection.ChangeResult | None = None) -> ee.Image:
@@ -184,6 +201,7 @@ class Analysis:
             cfg=self.settings.deteccion,
             min_obs=1,
             burned=confounders.burned(windows.pre_start.isoformat(), windows.post_end.isoformat()),
+            region=region,
         )
 
     def event_sar_change(

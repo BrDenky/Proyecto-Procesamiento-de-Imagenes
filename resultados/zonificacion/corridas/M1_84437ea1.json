@@ -1,0 +1,18 @@
+{
+  "run_id": "M1_84437ea1",
+  "method": "M1",
+  "params": {
+    "features": "F1",
+    "k": 5
+  },
+  "seed_medoid": 20261209,
+  "n_seeds": 20,
+  "extra": {
+    "n_zones_before": 5,
+    "n_zones_after": 4,
+    "n_merges": 139,
+    "frac_reassigned": 0.232834,
+    "n_water_cells": 4,
+    "elapsed_s": 1.4311
+  }
+}

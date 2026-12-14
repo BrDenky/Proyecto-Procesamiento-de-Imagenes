@@ -1,0 +1,307 @@
+{
+  "version_protocolo": 2,
+  "fecha_creacion_utc": "2026-12-10T05:01:06+00:00",
+  "semilla_maestra": 20261209,
+  "pares": {
+    "entrenamiento": [
+      "2019→2020",
+      "2020→2021"
+    ],
+    "validacion": [
+      "2021→2022",
+      "2022→2023"
+    ],
+    "reserva": [
+      "2023→2024",
+      "2024→2025"
+    ],
+    "nota_2018": "Año 2018 excluido por cobertura (coverage_min_obs=0.030 < 0.50)."
+  },
+  "malla": {
+    "principal_m": 1000,
+    "sensibilidad_m": 500,
+    "frac_aoi_min": 0.25,
+    "vecindad_principal": "rook",
+    "vecindad_sensibilidad": "queen",
+    "umbral_agua": 0.5
+  },
+  "variables": {
+    "grupos": {
+      "terreno": [
+        "elev_med",
+        "elev_rango",
+        "pend_media",
+        "pend_p90",
+        "rugosidad",
+        "northness",
+        "eastness",
+        "tpi_med",
+        "hand_med"
+      ],
+      "clima": [
+        "lluvia_anual",
+        "lluvia_estac",
+        "lluvia_p95_5d"
+      ],
+      "nubosidad": [
+        "frac_limpia",
+        "nobs_med"
+      ],
+      "vegetacion": [
+        "ndvi_med",
+        "ndvi_amp"
+      ],
+      "cobertura": [
+        "dw_trees",
+        "dw_crops",
+        "dw_grass",
+        "dw_bare",
+        "dw_built"
+      ],
+      "hidrografia": [
+        "vertiente"
+      ]
+    },
+    "log_vars": [
+      "hand_med",
+      "lluvia_p95_5d",
+      "rugosidad"
+    ],
+    "logit_vars": [
+      "dw_trees",
+      "dw_crops",
+      "dw_grass",
+      "dw_bare",
+      "dw_built",
+      "frac_limpia"
+    ],
+    "conjuntos": {
+      "F1": [
+        "terreno",
+        "clima",
+        "hidrografia"
+      ],
+      "F2": [
+        "terreno",
+        "clima",
+        "hidrografia",
+        "vegetacion",
+        "cobertura"
+      ],
+      "F3": [
+        "terreno",
+        "clima",
+        "hidrografia",
+        "vegetacion",
+        "cobertura",
+        "nubosidad"
+      ]
+    }
+  },
+  "preprocesamiento": {
+    "winsor": [
+      1.0,
+      99.0
+    ],
+    "scaling": "robust",
+    "pca_variance": 0.9
+  },
+  "metodos": {
+    "R0": {
+      "params": [
+        {}
+      ]
+    },
+    "R1": {
+      "params": [
+        {}
+      ]
+    },
+    "M1": {
+      "k": [
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8
+      ],
+      "features": [
+        "F1",
+        "F2",
+        "F3"
+      ],
+      "n_seeds": 20
+    },
+    "M2": {
+      "k": [
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8
+      ],
+      "covariance_type": [
+        "full",
+        "diag"
+      ],
+      "features": [
+        "F1",
+        "F2",
+        "F3"
+      ],
+      "n_seeds": 20
+    },
+    "M3": {
+      "k": [
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8
+      ],
+      "features": [
+        "F1",
+        "F2",
+        "F3"
+      ],
+      "connectivity": [
+        "rook",
+        "queen"
+      ],
+      "vertiente_hard": [
+        false,
+        true
+      ]
+    },
+    "M4": {
+      "k": [
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8
+      ],
+      "min_area_km2": [
+        100.0,
+        200.0,
+        300.0
+      ],
+      "features": [
+        "F1",
+        "F2",
+        "F3"
+      ]
+    },
+    "M5": {
+      "k": [
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8
+      ],
+      "linkage": [
+        "fullorder-wardlinkage",
+        "fullorder-completelinkage"
+      ],
+      "min_area_km2": [
+        100.0,
+        200.0,
+        300.0
+      ],
+      "features": [
+        "F1",
+        "F2",
+        "F3"
+      ]
+    },
+    "M6": {
+      "min_area_km2": [
+        100.0,
+        200.0,
+        300.0,
+        400.0
+      ],
+      "features": [
+        "F1",
+        "F2",
+        "F3"
+      ],
+      "n_seeds": 20,
+      "solver": "greedy",
+      "iterations": 5
+    },
+    "M7": {
+      "snic_size": [
+        10,
+        20
+      ],
+      "k": [
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8
+      ],
+      "features": [
+        "F2",
+        "F3"
+      ]
+    }
+  },
+  "seleccion": {
+    "min_area_km2": 100.0,
+    "k_min": 3,
+    "k_max": 6,
+    "max_reassigned_frac": 0.25,
+    "min_stability_ari": 0.7,
+    "require_beat_r1": true,
+    "pesos": {
+      "c4_transferencia": 0.25,
+      "c4_uniformidad": 0.2,
+      "c3_estabilidad": 0.2,
+      "c5_interpretabilidad": 0.15,
+      "c1_r2": 0.1,
+      "c2_compacidad": 0.1
+    },
+    "bootstrap_ranking_n": 200,
+    "orden_simplicidad": [
+      "R0",
+      "M3",
+      "M1",
+      "M2",
+      "M4",
+      "M5",
+      "M7",
+      "M6"
+    ]
+  },
+  "ruido_y_coherencia": {
+    "k_adaptativo": 5.5,
+    "adaptive_min_drop": -0.15,
+    "sigma_min_pixeles": 2000,
+    "min_pixels_cell": 500,
+    "block_km": 5.0,
+    "bootstrap_coherencia_n": 1000,
+    "regla_decision": {
+      "ic_iqr_max_sup": 0.0,
+      "ic_cv_max_sup": 0.05,
+      "max_densidad_borde_ratio": 1.5,
+      "max_caida_sngr_pp": 10.0
+    }
+  },
+  "protocolo_base_sha256": "8ae69644ae6128bde0f50dcb4e25000dd1e999d1a5f3ede9e8357231fc5f2310",
+  "motivo_cambio": "Benchmark previo a la comparación sobre la malla real de 1 941 celdas (1 937 activas): pygeoda.maxp_tabu (iterations=99) superó 60 s por semilla, mientras pygeoda.maxp_greedy tarda ~1,8–15 s por semilla (iterations=10). Se adopta solver='greedy' e iterations=5 en M6 manteniendo 4 min_area_km2, 3 conjuntos F1/F2/F3 y 20 semillas, sin cambiar criterios, filtros, pesos ni pares."
+}

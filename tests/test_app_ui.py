@@ -34,6 +34,15 @@ from deslizamientos.gee.aoi import AoiSource, resolve_aoi
 from deslizamientos.precompute import CONTROL_ARGS, POLYGON_ARGS, SNGR_LAST_YEAR
 
 
+@pytest.fixture(autouse=True)
+def _no_zone_labels(monkeypatch, tmp_path):
+    """Aísla las pruebas del archivo real de etiquetas B2 vs B2Z (cambia el modo por defecto)."""
+    from deslizamientos.app.views import zone_labeling
+
+    for name in ("LABEL_PATH", "KEY_PATH", "META_PATH"):
+        monkeypatch.setattr(zone_labeling, name, tmp_path / "zonas_ausente" / f"{name}.csv")
+
+
 def _fake_services(monkeypatch):
     from deslizamientos.app import services
 
@@ -124,6 +133,46 @@ def _fake_services(monkeypatch):
             "anillo_1_3km": [{"evaluable": True, "detectado_A": False, "detectado_B": False}] * 20,
         },
     )
+
+    import numpy as np
+
+    from deslizamientos.domain import precipitation as pr
+
+    npz = np.load(PROJECT_ROOT / "tests" / "data" / "lluvia_mini.npz")
+    mini = pr.RainGrid(
+        product="chirps",
+        dates=npz["dates"].astype("datetime64[D]"),
+        lats=npz["lats"],
+        lons=npz["lons"],
+        values=npz["values"],
+        pixel_deg=float(npz["pixel_deg"]),
+        day_convention="Día sintético UTC−5",
+        collection_id="TEST/CHIRPS",
+        missing_days=("2019-06-15",),
+    )
+    clim = pr.climatology(mini, (2018, 2020), (3, 5, 10))
+    monkeypatch.setattr(services, "rain_grid", lambda cfg, key, product=None, start_year=None, end_year=None: mini)
+    monkeypatch.setattr(services, "rain_climatology", lambda cfg, key, product=None: clim)
+    monkeypatch.setattr(
+        services,
+        "rain_annual",
+        lambda cfg, key, years, product=None: pr.annual_summary(
+            mini, clim, pr.pixel_mask_for_aoi(mini, aoi.geojson), years, window=5
+        ),
+    )
+    monkeypatch.setattr(
+        services,
+        "rain_episodes",
+        lambda cfg, key, product=None, start_year=2017, end_year=None: pr.detect_episodes(
+            mini, clim, 5, 95.0, 2, 3, pr.pixel_mask_for_aoi(mini, aoi.geojson)
+        ),
+    )
+    monkeypatch.setattr(
+        services,
+        "rain_at_events",
+        lambda cfg, key, records, tolerance_days=None, include_control=True: [],
+    )
+    monkeypatch.setattr(services, "rain_cache_ready", lambda cfg, key, years: False)
 
 
 def test_app_normal_has_5_tabs_and_advanced_has_7_tabs(monkeypatch):
@@ -307,3 +356,125 @@ def test_sample_selector_opens_confirmation_sample(monkeypatch, tmp_path):
     # Muestra B2 con el método B2 vigente: candado en verde, aunque la app muestre B.
     assert any("Método congelado" in s.value for s in at.success)
     assert any(" de 180 puntos etiquetados" in p.proto.text for p in at.get("progress"))
+
+
+def test_data_method_shows_precipitation_and_handles_failure(monkeypatch):
+    _fake_services(monkeypatch)
+    at = AppTest.from_file(str(PROJECT_ROOT / "app.py"), default_timeout=20)
+    at.run()
+    assert not at.exception
+    assert len(at.tabs) == 5
+    data_tab = next(t for t in at.tabs if t.label == "Datos y método")
+    assert any("Precipitación (contexto)" in h.value for h in data_tab.subheader)
+    assert len(data_tab.get("plotly_chart")) >= 3  # cobertura + anual + mensual
+
+    # Si rain_grid falla, la pestaña muestra aviso y no interrumpe la app.
+    from deslizamientos.app import services
+
+    def _boom(*args, **kwargs):
+        raise RuntimeError("Sin red GEE")
+
+    monkeypatch.setattr(services, "rain_grid", _boom)
+    at2 = AppTest.from_file(str(PROJECT_ROOT / "app.py"), default_timeout=20)
+    at2.run()
+    assert not at2.exception
+    data_tab2 = next(t for t in at2.tabs if t.label == "Datos y método")
+    assert any("Lluvia no disponible" in info.value for info in data_tab2.info)
+
+
+def test_data_method_shows_missing_zoning_info_and_loaded_map(monkeypatch, tmp_path):
+    import pandas as pd
+
+    from deslizamientos.app import services
+
+    _fake_services(monkeypatch)
+    # 1. Sin archivo de zonas congeladas: st.info visible, 5 pestañas y sin B2Z en detección normal
+    monkeypatch.setattr(services, "zone_geojson", lambda cfg: None)
+    monkeypatch.setattr(services, "zone_summary", lambda cfg: [])
+    monkeypatch.setattr(services, "zone_ranking_rows", lambda folder=None: None)
+    monkeypatch.setattr(services, "coherence_rows", lambda folder=None: None)
+
+    at = AppTest.from_file(str(PROJECT_ROOT / "app.py"), default_timeout=25)
+    at.run()
+    assert not at.exception
+    assert len(at.tabs) == 5
+    data_tab = next(t for t in at.tabs if t.label == "Datos y método")
+    assert any("zonificación congelada" in info.value.lower() for info in data_tab.info)
+    det_tab = next(t for t in at.tabs if t.label == "Detección")
+    det_radio = next(r for r in det_tab.radio if r.key == "det_variant")
+    assert not any("B2Z" in opt for opt in det_radio.options)
+
+    # 2. Con archivo de zonas congeladas real en tmp_path + servicios mockeados
+    z_gj = tmp_path / "zonas_v1.geojson"
+    fake_z_gj = {
+        "type": "FeatureCollection",
+        "features": [
+            {
+                "type": "Feature",
+                "geometry": {
+                    "type": "Polygon",
+                    "coordinates": [[[-78.9, 0.2], [-78.55, 0.2], [-78.55, 0.5], [-78.9, 0.5], [-78.9, 0.2]]],
+                },
+                "properties": {"zona": 1, "nombre": "Intag húmedo", "area_km2": 900.0},
+            },
+            {
+                "type": "Feature",
+                "geometry": {
+                    "type": "Polygon",
+                    "coordinates": [[[-78.55, 0.2], [-78.2, 0.2], [-78.2, 0.5], [-78.55, 0.5], [-78.55, 0.2]]],
+                },
+                "properties": {"zona": 2, "nombre": "Valle y páramo", "area_km2": 850.0},
+            },
+        ],
+    }
+    import json
+
+    z_gj.write_text(json.dumps(fake_z_gj), encoding="utf-8")
+    monkeypatch.setattr(
+        services,
+        "zone_geojson",
+        lambda cfg: fake_z_gj,
+    )
+    monkeypatch.setattr(
+        services,
+        "zone_summary",
+        lambda cfg: [f["properties"] for f in fake_z_gj["features"]],
+    )
+    monkeypatch.setattr(
+        services,
+        "zone_ranking_rows",
+        lambda folder=None: pd.DataFrame([{"run_id": "M3_1", "method": "M3", "rank": 1}]),
+    )
+    monkeypatch.setattr(
+        services,
+        "coherence_rows",
+        lambda folder=None: pd.DataFrame(
+            [
+                {"par": "2023→2024", "variante": "B2", "iqr_k_ef": 1.8, "decision": "coherente"},
+                {"par": "2023→2024", "variante": "B2Z", "iqr_k_ef": 0.9, "decision": "coherente"},
+            ]
+        ),
+    )
+
+    from deslizamientos.config import ZoningConfig
+
+    monkeypatch.setattr(ZoningConfig, "path", lambda self: z_gj)
+
+    at2 = AppTest.from_file(str(PROJECT_ROOT / "app.py"), default_timeout=25)
+    at2.run()
+    assert not at2.exception
+    assert len(at2.tabs) == 5
+    data_tab2 = next(t for t in at2.tabs if t.label == "Datos y método")
+    assert any("Zonificación del cantón" in h.value for h in data_tab2.subheader)
+    assert any("Precisión no verificada" in w.value for w in data_tab2.warning)
+    # Normal mode keeps B/A without B2Z
+    det_radio2 = next(r for r in next(t for t in at2.tabs if t.label == "Detección").radio if r.key == "det_variant")
+    assert not any("B2Z" in opt for opt in det_radio2.options)
+
+    # Activar modo avanzado: B2Z aparece en selector
+    adv_toggle = next(t for t in at2.sidebar.toggle if t.key == "modo_avanzado")
+    adv_toggle.set_value(True)
+    at2.run()
+    assert not at2.exception
+    det_radio3 = next(r for r in next(t for t in at2.tabs if t.label == "Detección").radio if r.key == "det_variant")
+    assert any("B2Z" in opt for opt in det_radio3.options)

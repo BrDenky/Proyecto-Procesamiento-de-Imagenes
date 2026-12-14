@@ -1,0 +1,20 @@
+{
+  "run_id": "M3_faffd7d0",
+  "method": "M3",
+  "params": {
+    "features": "F3",
+    "k": 3,
+    "connectivity": "queen",
+    "vertiente_hard": true
+  },
+  "seed_medoid": 20261209,
+  "n_seeds": 1,
+  "extra": {
+    "n_zones_before": 3,
+    "n_zones_after": 3,
+    "n_merges": 5,
+    "frac_reassigned": 0.00826,
+    "n_water_cells": 4,
+    "elapsed_s": 0.7516
+  }
+}

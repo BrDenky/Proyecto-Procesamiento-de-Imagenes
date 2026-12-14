@@ -1,0 +1,21 @@
+{
+  "run_id": "M6_5d3884ac",
+  "method": "M6",
+  "params": {
+    "features": "F2",
+    "min_area_km2": 100.0,
+    "solver": "greedy",
+    "iterations": 5
+  },
+  "seed_medoid": 20261425,
+  "n_seeds": 20,
+  "extra": {
+    "k_raw": 17,
+    "n_zones_before": 17,
+    "n_zones_after": 17,
+    "n_merges": 0,
+    "frac_reassigned": 0.0,
+    "n_water_cells": 4,
+    "elapsed_s": 4.1718
+  }
+}

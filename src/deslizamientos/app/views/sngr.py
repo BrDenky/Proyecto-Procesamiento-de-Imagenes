@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from pathlib import Path
+from typing import Any
 
 import folium
 import pandas as pd
@@ -120,7 +121,11 @@ def render(ctx: AppContext) -> None:
         st.info(f"No hay movimientos en masa SNGR registrados en {pair.label}.")
         return
 
-    active_variant = "B2" if ctx.settings.deteccion.variant_mode == "B2" else "B"
+    active_variant = (
+        ctx.settings.deteccion.variant_mode
+        if ctx.settings.deteccion.variant_mode in ("B2", "B2Z")
+        else "B"
+    )
     with st.spinner("Cargando candidatos, eventos SNGR y controles al azar…"):
         feats_a = services.candidate_features(
             ctx.settings, ctx.aoi_key, pair, 10, MIN_AREA_M2, MAX_POLYGONS, "A"
@@ -162,7 +167,7 @@ def render(ctx: AppContext) -> None:
         color_mode,
     )
     _baseline_section(ctx, pair, records, events, hits)
-    _events_table(events, hits, rows_a, rows_b, pair)
+    _events_table(ctx, events, hits, rows_a, rows_b, pair)
     _one_to_one_section(ctx, pair, records)
 
 
@@ -311,11 +316,47 @@ def _baseline_section(ctx: AppContext, pair: YearPair, records, events, hits) ->
     )
 
 
-def _events_table(events, hits, rows_a, rows_b, pair: YearPair) -> None:
+def _events_table(ctx: AppContext, events, hits, rows_a, rows_b, pair: YearPair) -> None:
     st.subheader("Detalle por evento SNGR")
     hit_by_id = {h["sngr_id"]: h for h in hits}
     near_a = sngr.nearest_candidates(events, rows_a)
     near_b = sngr.nearest_candidates(events, rows_b)
+
+    pc = ctx.settings.precipitacion
+    rain_by_id: dict[str, dict] = {}
+    try:
+        rain_rows = services.rain_at_events(pc, ctx.aoi_key, tuple(events))
+        rain_by_id = {str(r["sngr_id"]): r for r in rain_rows}
+    except Exception:
+        rain_by_id = {}
+
+    zone_gj = services.zone_geojson(ctx.settings.zonificacion)
+    zone_polys: list[tuple[str, Any]] = []
+    if zone_gj is not None:
+        from shapely.geometry import shape
+
+        z_field = ctx.settings.zonificacion.campo_zona
+        for feat in zone_gj.get("features", []):
+            props = feat.get("properties") or {}
+            z_id = props.get(z_field)
+            z_name = props.get("nombre")
+            lbl = f"{z_id} · {z_name}" if z_name else str(z_id)
+            zone_polys.append((lbl, shape(feat["geometry"])))
+
+    def _event_zone(lat: float, lon: float) -> str | None:
+        if not zone_polys:
+            return None
+        from shapely.geometry import Point
+
+        pt = Point(lon, lat)
+        for lbl, poly in zone_polys:
+            if poly.covers(pt):
+                return lbl
+        # Si cae justo en el borde recortado, elegir el polígono más cercano
+        return min(zone_polys, key=lambda zp: zp[1].distance(pt))[0]
+
+    prod = pc.producto_principal
+    ctrl = pc.producto_control
     table = []
     for e in events:
         h = hit_by_id.get(e.id, {})
@@ -335,11 +376,54 @@ def _events_table(events, hits, rows_a, rows_b, pair: YearPair) -> None:
             "Confianza B más cercano": cb["confianza"] if cb else None,
             "ΔNDVI mín. en el círculo": h.get("dNDVI_min"),
         }
+        z_lbl = _event_zone(e.lat, e.lon)
+        if z_lbl is not None:
+            row["Zona"] = z_lbl
         if cb and "prob_deslizamiento" in cb:
             row["Prob. ML más cercano"] = cb["prob_deslizamiento"]
+        rr = rain_by_id.get(e.id)
+        if rr:
+            row["lluvia_3d_mm"] = rr.get(f"{prod}_3d_mm")
+            row["lluvia_5d_mm"] = rr.get(f"{prod}_5d_mm")
+            row["lluvia_10d_mm"] = rr.get(f"{prod}_10d_mm")
+            row["pct_5d"] = rr.get(f"{prod}_5d_pct")
+            if ctrl:
+                row["pct_5d_control"] = rr.get(f"{ctrl}_5d_pct")
         table.append(row)
     df = pd.DataFrame(table)
     st.dataframe(df, hide_index=True, width="stretch")
+    if zone_polys and table:
+        zone_stats: dict[str, dict[str, int]] = {}
+        for row, e in zip(table, events, strict=True):
+            z_lbl = str(row.get("Zona", "Sin zona"))
+            h = hit_by_id.get(e.id, {})
+            st_dict = zone_stats.setdefault(z_lbl, {"n": 0, "eval": 0, "det": 0})
+            st_dict["n"] += 1
+            if h.get("evaluable"):
+                st_dict["eval"] += 1
+                if h.get("detectado_B"):
+                    st_dict["det"] += 1
+        z_rows = [
+            {
+                "Zona": k,
+                "Eventos": v["n"],
+                "Evaluables": v["eval"],
+                "Detectados": v["det"],
+                "Exhaustividad (%)": round(100.0 * v["det"] / v["eval"], 1) if v["eval"] else None,
+            }
+            for k, v in sorted(zone_stats.items())
+        ]
+        st.markdown("**Exhaustividad SNGR por zona (descriptiva)**")
+        st.dataframe(pd.DataFrame(z_rows), hide_index=True, width="stretch")
+    if "pct_5d" in df.columns:
+        valid_pct = df["pct_5d"].dropna()
+        if not valid_pct.empty:
+            over_p80 = int((valid_pct > 80.0).sum())
+            share = 100.0 * over_p80 / len(valid_pct)
+            st.caption(
+                f"El **{share:.1f} %** de los eventos ({over_p80}/{len(valid_pct)}) supera el P80 "
+                f"de la lluvia de 5 días de su lugar ({prod.upper()}, ±{pc.tolerancia_evento_dias} d)."
+            )
     st.download_button(
         "Descargar detalle por evento (CSV)",
         df.to_csv(index=False).encode("utf-8"),

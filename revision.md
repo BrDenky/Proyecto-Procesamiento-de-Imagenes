@@ -360,17 +360,14 @@ Cada técnica indica: **qué es**, **por qué** (evidencia del proyecto o de la 
   Engine (`ee.Algorithms.TemporalSegmentation.Ccdc`).
 - Valor añadido: fecha del cambio para relacionarla con lluvias y eventos SNGR.
 
-**T27 · Análisis por evento (diseño de Notti et al., 2023)** · P1 · medio
-- Ventanas de semanas antes y después de lluvias registradas (por ejemplo, diciembre de 2023 en
-  Intag: 31 eventos SNGR ese año). La pestaña *Eventos conocidos* ya implementa ventanas pre/post.
+**T27 · Análisis por evento (diseño de Notti et al., 2023)** · P1 · medio · **[Implementada (exploratoria, v2.1)]**
+- Ventanas de semanas antes y después de lluvias registradas (p. ej., `EP-20240102-chirps`, `2023-12-19` a `2024-01-09` en Cotacachi). En v2.1 la pestaña *Eventos conocidos* incorpora el selector *Episodios de lluvia* y [`resultados/lluvia/analizar_episodios.py`](resultados/lluvia/analizar_episodios.py) evalúa 5 episodios prioritarios en [`resultados/lluvia/analisis_episodios.md`](resultados/lluvia/analisis_episodios.md), sorteando la muestra independiente de 30 puntos [`data/validacion/muestra_episodio_20240102.csv`](data/validacion/muestra_episodio_20240102.csv) (pendiente de fotointerpretación ciega).
 - *Por qué*: la precisión depende de cuán frecuentes son los deslizamientos respecto de otros
   cambios. Tras una tormenta hay muchos deslizamientos frescos en poco tiempo y menos cosechas en
   la ventana. Es el escenario donde la literatura reporta precisiones de 45–69 %.
 
-**T28 · Lluvia como desencadenante** · P2 · bajo
-- CHIRPS diario (`UCSB-CHG/CHIRPS/DAILY`) o GPM IMERG (`NASA/GPM_L3/IMERG_V07`): lluvia
-  acumulada y máxima de 3–5 días antes de cada evento. Variable de contexto y base del análisis
-  por evento.
+**T28 · Lluvia como desencadenante** · P2 · bajo · **[Implementada en v2.1]**
+- Implementada en `domain/precipitation.py` y `gee/precipitation.py` siguiendo [`plan_precipitacion.md`](plan_precipitacion.md): CHIRPS diario (`UCSB-CHG/CHIRPS/DAILY`, principal), GPM IMERG V07 (`NASA/GPM_L3/IMERG_V07`, control en día local UTC−5) y ERA5-Land (`ECMWF/ERA5_LAND/DAILY_AGGR`, solo percentiles/anomalías); CLI `deslizamientos lluvia descargar|resumen|episodios|eventos|muestra`; tablas en [`resultados/lluvia/`](resultados/lluvia/LEEME.md) y contexto en *Datos y método*, *Contraste SNGR* y *Eventos conocidos*. El experimento P8 (`resultados/experimentos/fase4_lluvia.py`) descartó añadir lluvia al modelo ML en `calibracion`.
 
 ### 4.7 Aprendizaje automático
 
@@ -586,6 +583,9 @@ estimación es muy inestable. Opciones (de más a menos recomendable):
 | Esri World Imagery Wayback | Fotointerpretación | En uso |
 | Google Earth Pro (imágenes históricas) | Fotointerpretación | En uso |
 | IIGE Susceptibilidad 2013 (1:1 000 000) | Contexto | Analizado (`resultados/fuentes_externas/`) |
+| CHIRPS diario (`UCSB-CHG/CHIRPS/DAILY`) | T27–T28 lluvia principal | En uso (v2.1, `gee/precipitation.py`) |
+| GPM IMERG V07 (`NASA/GPM_L3/IMERG_V07`) | T28 control robusto (UTC−5) | En uso (v2.1; provisional desde `2025-09-30`) |
+| ERA5-Land diario (`ECMWF/ERA5_LAND/DAILY_AGGR`) | T28 percentiles/anomalías | Soportado en v2.1 (solo relativo por sesgo húmedo) |
 
 ### 8.2 Datos propuestos (gratuitos)
 
@@ -594,7 +594,6 @@ estimación es muy inestable. Opciones (de más a menos recomendable):
 | MERIT Hydro (`MERIT/Hydro/v1_0_1`, banda `hnd`) | T15 HAND | Earth Engine |
 | JRC Global Surface Water (`JRC/GSW1_4/GlobalSurfaceWater`) | T16 agua | Earth Engine |
 | Dynamic World (`GOOGLE/DYNAMICWORLD/V1`) | T17 cultivos | Earth Engine |
-| CHIRPS diario (`UCSB-CHG/CHIRPS/DAILY`), GPM IMERG (`NASA/GPM_L3/IMERG_V07`) | T27–T28 lluvia | Earth Engine |
 | FIRMS (focos de calor activos) | T21 quemas | Earth Engine (verificar colección) |
 | OpenStreetMap (vías, ríos) | T15, T20 | Descarga (Geofabrik, Overpass) |
 | ASF HyP3 (coherencia Sentinel-1) | T32 | ASF, gratuito |

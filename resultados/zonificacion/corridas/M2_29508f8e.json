@@ -1,0 +1,20 @@
+{
+  "run_id": "M2_29508f8e",
+  "method": "M2",
+  "params": {
+    "features": "F3",
+    "k": 3,
+    "covariance_type": "full"
+  },
+  "seed_medoid": 20261310,
+  "n_seeds": 20,
+  "extra": {
+    "bic": 12013.80647793179,
+    "n_zones_before": 3,
+    "n_zones_after": 3,
+    "n_merges": 43,
+    "frac_reassigned": 0.050594,
+    "n_water_cells": 4,
+    "elapsed_s": 0.628
+  }
+}

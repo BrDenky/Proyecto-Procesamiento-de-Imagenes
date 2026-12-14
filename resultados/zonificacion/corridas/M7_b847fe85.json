@@ -1,0 +1,20 @@
+{
+  "run_id": "M7_b847fe85",
+  "method": "M7",
+  "params": {
+    "features": "F2",
+    "snic_size": 20,
+    "k": 5
+  },
+  "seed_medoid": 20261209,
+  "n_seeds": 1,
+  "extra": {
+    "n_superpixels": 524,
+    "n_zones_before": 5,
+    "n_zones_after": 4,
+    "n_merges": 4,
+    "frac_reassigned": 0.056273,
+    "n_water_cells": 4,
+    "elapsed_s": 0.2891
+  }
+}

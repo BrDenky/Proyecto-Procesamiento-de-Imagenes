@@ -128,6 +128,20 @@ def _save_samples(pair: YearPair, samples: list[ValidationSample]) -> None:
 
 
 def render(ctx: AppContext) -> None:
+    from . import zone_labeling
+
+    if zone_labeling.available() or ctx.advanced_mode:
+        what = st.radio(
+            "Qué validar",
+            ("Variantes A y B (muestra)", "B2 vs B2Z (zonas)"),
+            index=1 if zone_labeling.available() else 0,
+            horizontal=True,
+            key="validation_target",
+        )
+        if what == "B2 vs B2Z (zonas)":
+            zone_labeling.render(ctx)
+            return
+
     pair = ctx.selected_pair
     if pair is None:
         st.info("Seleccione un par de años en la barra lateral.")

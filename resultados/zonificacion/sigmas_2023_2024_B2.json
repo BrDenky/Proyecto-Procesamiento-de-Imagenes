@@ -1,0 +1,48 @@
+{
+  "par": "2023→2024",
+  "variante": "B2",
+  "sigmas": [
+    {
+      "zona": 0,
+      "clase_pendiente": 0,
+      "sigma": 0.042134,
+      "n_estables": 90520,
+      "respaldo": false
+    },
+    {
+      "zona": 0,
+      "clase_pendiente": 1,
+      "sigma": 0.033015,
+      "n_estables": 317752,
+      "respaldo": false
+    },
+    {
+      "zona": 0,
+      "clase_pendiente": 2,
+      "sigma": 0.028334,
+      "n_estables": 460778,
+      "respaldo": false
+    },
+    {
+      "zona": 0,
+      "clase_pendiente": 3,
+      "sigma": 0.025152,
+      "n_estables": 423935,
+      "respaldo": false
+    },
+    {
+      "zona": 0,
+      "clase_pendiente": 4,
+      "sigma": 0.022683,
+      "n_estables": 175759,
+      "respaldo": false
+    },
+    {
+      "zona": 0,
+      "clase_pendiente": 5,
+      "sigma": 0.023143,
+      "n_estables": 26318,
+      "respaldo": false
+    }
+  ]
+}

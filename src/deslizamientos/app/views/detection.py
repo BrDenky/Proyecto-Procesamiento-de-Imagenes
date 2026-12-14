@@ -40,9 +40,14 @@ def render(ctx: AppContext) -> None:
     st.divider()
     st.subheader(f"Inventario y mapa de candidatos — {pair.label}")
 
+    has_zones = ctx.settings.zonificacion.path().exists()
     variant_options = ["B", "A"]
-    if ctx.settings.deteccion.variant_mode == "B2" or ctx.advanced_mode:
+    if ctx.settings.deteccion.variant_mode == "B2":
         variant_options = ["B2", "B", "A"]
+    elif ctx.settings.deteccion.variant_mode == "B2Z":
+        variant_options = ["B2Z", "B2", "B", "A"]
+    elif ctx.advanced_mode:
+        variant_options = ["B2Z", "B2", "B", "A"] if has_zones else ["B2", "B", "A"]
     default_var = ctx.settings.deteccion.variant_mode if ctx.settings.deteccion.variant_mode in variant_options else "B"
 
     c_var, c_ras = st.columns([2, 2])
@@ -52,6 +57,7 @@ def render(ctx: AppContext) -> None:
         index=variant_options.index(default_var),
         horizontal=True,
         format_func=lambda v: {
+            "B2Z": "B2Z · umbral por zona × pendiente",
             "B2": "B2 · método mejorado (v2)",
             "B": "B · cambio + contexto (v1)",
             "A": "A · solo cambio espectral",
@@ -63,6 +69,9 @@ def render(ctx: AppContext) -> None:
         value=False,
         key="det_load_rasters",
         help="Actívelo para inspeccionar teselas ópticas en vivo y consultar series de NDVI al hacer clic.",
+    )
+    show_zones = (
+        c_ras.checkbox("Mostrar zonas", value=False, key="det_show_zones") if has_zones else False
     )
 
     scale, min_area, limit = DEFAULT_SCALE, DEFAULT_MIN_AREA_M2, DEFAULT_LIMIT
@@ -77,7 +86,9 @@ def render(ctx: AppContext) -> None:
                 o3.number_input("Máximo de polígonos", 10, MAX_DIRECT_FEATURES, DEFAULT_LIMIT, step=100, key="det_limit")
             )
 
-    _show_inventory_and_map(ctx, pair, scale, min_area, limit, variant, show_rasters)
+    _show_inventory_and_map(
+        ctx, pair, scale, min_area, limit, variant, show_rasters, show_zones=show_zones
+    )
 
     if ctx.advanced_mode:
         st.divider()
@@ -103,7 +114,10 @@ def _pair_summary(ctx: AppContext) -> None:
     removed = result.filtered_fraction
     top = st.columns(3)
     top[0].metric("Variante A · solo cambio espectral", f"{result.variant_a_km2:.2f} km²")
-    active_label = "Variante B2 · contexto v2" if ctx.settings.deteccion.variant_mode == "B2" else "Variante B · cambio + contexto"
+    active_label = {
+        "B2Z": "Variante B2Z · zonas × pendiente",
+        "B2": "Variante B2 · contexto v2",
+    }.get(ctx.settings.deteccion.variant_mode, "Variante B · cambio + contexto")
     top[1].metric(
         active_label,
         f"{result.total_km2:.2f} km²",
@@ -158,6 +172,8 @@ def _show_inventory_and_map(
     limit: int,
     variant: str,
     show_rasters: bool,
+    *,
+    show_zones: bool = False,
 ) -> None:
     geojson = services.candidate_features(
         ctx.settings, ctx.aoi_key, pair, scale, min_area, limit, variant
@@ -230,6 +246,26 @@ def _show_inventory_and_map(
         raster_layers = services.pair_layers(ctx.settings, ctx.aoi_key, pair)
         raster_layers += services.series_layers(ctx.settings, ctx.aoi_key, ctx.pairs)
 
+    vector_layers: list[folium.map.Layer] = [polygons]
+    if show_zones:
+        zone_gj = services.zone_geojson(ctx.settings.zonificacion)
+        if zone_gj is not None:
+            z_field = ctx.settings.zonificacion.campo_zona
+            s_props = (zone_gj.get("features") or [{}])[0].get("properties") or {}
+            z_fields = [k for k in (z_field, "nombre") if k in s_props]
+            vector_layers.append(
+                folium.GeoJson(
+                    zone_gj,
+                    name="Zonas",
+                    style_function=lambda _f: {
+                        "color": "#1f2937",
+                        "weight": 2.0,
+                        "fillOpacity": 0.0,
+                    },
+                    tooltip=folium.GeoJsonTooltip(fields=z_fields) if z_fields else None,
+                )
+            )
+
     legend_items = (
         [
             ("Prob. ≥ 0,75", "#d7191c"),
@@ -244,12 +280,12 @@ def _show_inventory_and_map(
     st.markdown(maps.legend_html(legend_items), unsafe_allow_html=True)
     result = st_folium(
         maps.build_map(
-            ctx.center, raster_layers, ctx.aoi.geojson, zoom=11, vector_layers=[polygons]
+            ctx.center, raster_layers, ctx.aoi.geojson, zoom=11, vector_layers=vector_layers
         ),
         height=560,
         use_container_width=True,
         returned_objects=["last_clicked"] if show_rasters else [],
-        key=f"det_map_{pair.label}_{variant}_{show_rasters}_{color_mode}",
+        key=f"det_map_{pair.label}_{variant}_{show_rasters}_{show_zones}_{color_mode}",
     )
 
     if show_rasters:
@@ -258,6 +294,14 @@ def _show_inventory_and_map(
             st.session_state[_CLICK_KEY] = (clicked["lat"], clicked["lng"])
         if _CLICK_KEY in st.session_state:
             _point_panel(ctx, *st.session_state[_CLICK_KEY])
+
+    if variant == "B2Z":
+        with st.expander("Umbral σ por zona × pendiente", expanded=False):
+            sig_rows = services.pair_zone_sigmas_table(ctx.settings, ctx.aoi_key, pair)
+            if sig_rows:
+                st.dataframe(pd.DataFrame(sig_rows), hide_index=True, width="stretch")
+            else:
+                st.info("No hay tabla σ por zona disponible para este par.")
 
     priority = df["confianza"].map({"alta": 0, "media": 1, "baja": 2, "solo variante A": 3})
     sort_cols = ["_p", "area_ha"]

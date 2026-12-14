@@ -1,0 +1,20 @@
+{
+  "run_id": "M5_a25d0474",
+  "method": "M5",
+  "params": {
+    "features": "F2",
+    "k": 3,
+    "linkage": "fullorder-completelinkage",
+    "min_area_km2": 100.0
+  },
+  "seed_medoid": 20261209,
+  "n_seeds": 1,
+  "extra": {
+    "n_zones_before": 3,
+    "n_zones_after": 3,
+    "n_merges": 0,
+    "frac_reassigned": 0.0,
+    "n_water_cells": 4,
+    "elapsed_s": 0.7563
+  }
+}

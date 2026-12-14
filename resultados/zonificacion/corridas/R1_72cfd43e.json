@@ -1,0 +1,17 @@
+{
+  "run_id": "R1_72cfd43e",
+  "method": "R1",
+  "params": {
+    "features": "F1"
+  },
+  "seed_medoid": null,
+  "n_seeds": 1,
+  "extra": {
+    "n_zones_before": 1,
+    "n_zones_after": 1,
+    "n_merges": 0,
+    "frac_reassigned": 0.0,
+    "n_water_cells": 4,
+    "elapsed_s": 0.0109
+  }
+}

@@ -102,3 +102,28 @@ exclude_water = true
 exclude_builtup = true
 exclude_cropland = false
 stats_scale = 30
+
+[precipitacion]
+# Lluvia satelital diaria (contexto, episodios y experimento ML). No modifica la detección B/B2.
+# Ver plan_precipitacion.md y resultados/fuentes_externas/viabilidad_precipitacion.md.
+producto_principal = "chirps"     # "chirps", "imerg" o "era5"
+producto_control = "imerg"        # producto de robustez ("" desactiva)
+base_inicio = 2001                # periodo base de percentiles (años completos)
+base_fin = 2025
+ventanas_dias = [3, 5, 10]        # acumulados que se calculan y muestran
+margen_grilla_km = 10.0           # ampliación del rectángulo del AOI para la grilla
+# Episodios de lluvia extrema (T27)
+ventana_episodio_dias = 5         # acumulado que define un episodio
+percentil_episodio = 95.0         # el acumulado debe superar este percentil del píxel
+min_pixeles_episodio = 2          # píxeles de la grilla principal que deben superarlo el mismo día
+separacion_episodios_dias = 3     # días que fusionan dos episodios consecutivos
+# Cruce con eventos y muestra
+tolerancia_evento_dias = 1        # la fecha SNGR se desplaza hasta ±1 día buscando el máximo
+
+[zonificacion]
+# Umbral adaptativo por zona × pendiente (variante B2Z). "ninguna" = comportamiento actual.
+modo = "ninguna"                          # "ninguna" | "zonas"
+archivo = "data/zonas/zonas_v1.geojson"   # zonificación congelada (Z7)
+campo_zona = "zona"                       # atributo entero 1..K
+sigma_min_pixeles = 2000                  # píxeles estables mínimos por celda zona×pendiente
+transicion_m = 1000                       # ancho de la mezcla suave de σ en los bordes (0 = sin mezcla)

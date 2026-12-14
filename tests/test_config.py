@@ -107,3 +107,88 @@ def test_method_check_uses_variant_of_the_sample():
     saved_b = settings.to_dict()
     saved_b["variante_b2"]["slope_min_deg"] = 99.0
     assert method_differences(saved_b, settings) == []
+
+
+def test_precipitation_config_defaults_and_validation():
+    from deslizamientos.config import PrecipitationConfig
+
+    settings = load_settings(DEFAULT_CONFIG_PATH)
+    pc = settings.precipitacion
+    assert pc.producto_principal == "chirps"
+    assert pc.producto_control == "imerg"
+    assert pc.ventanas_dias == (3, 5, 10)
+    assert isinstance(pc.ventanas_dias, tuple)
+
+    loaded = Settings.from_dict({"precipitacion": {"ventanas_dias": [3, 5], "ventana_episodio_dias": 5}})
+    assert loaded.precipitacion.ventanas_dias == (3, 5)
+    assert hash(loaded) == hash(replace_precip(loaded))
+
+    with pytest.raises(ConfigError, match="desconocidas"):
+        Settings.from_dict({"precipitacion": {"producto": "chirps"}})
+
+    for bad in (
+        {"producto_principal": "desconocido"},
+        {"producto_control": "chirps"},
+        {"base_inicio": 2000, "base_fin": 2025},
+        {"base_inicio": 2020, "base_fin": 2020},
+        {"ventanas_dias": ()},
+        {"ventanas_dias": (3, 90)},
+        {"ventana_episodio_dias": 7},
+        {"percentil_episodio": 100.0},
+        {"percentil_episodio": 40.0},
+        {"min_pixeles_episodio": 0},
+        {"separacion_episodios_dias": -1},
+        {"tolerancia_evento_dias": 4},
+        {"margen_grilla_km": 60.0},
+    ):
+        with pytest.raises(ConfigError):
+            PrecipitationConfig(**bad)
+
+
+def replace_precip(settings: Settings) -> Settings:
+    from dataclasses import replace
+
+    return replace(settings, precipitacion=settings.precipitacion)
+
+
+def test_zoning_config_defaults_and_validation(tmp_path):
+    from dataclasses import replace
+
+    from deslizamientos.config import ZoningConfig
+    from deslizamientos.domain.runlog import method_differences
+
+    settings = load_settings(DEFAULT_CONFIG_PATH)
+    zc = settings.zonificacion
+    assert zc.modo == "ninguna"
+    assert zc.archivo == "data/zonas/zonas_v1.geojson"
+    assert zc.campo_zona == "zona"
+    assert zc.sigma_min_pixeles == 2000
+    assert zc.transicion_m == 1000.0
+    assert DetectionConfig(variant_mode="B2Z").variant_mode == "B2Z"
+
+    geo = tmp_path / "zonas.geojson"
+    assert ZoningConfig(archivo=str(geo)).file_sha256() is None
+    geo.write_text('{"type": "FeatureCollection", "features": []}', encoding="utf-8")
+    assert len(ZoningConfig(archivo=str(geo)).file_sha256() or "") == 64
+
+    for bad in (
+        {"modo": "invalido"},
+        {"campo_zona": "   "},
+        {"sigma_min_pixeles": 50},
+        {"transicion_m": -10.0},
+        {"transicion_m": 6000.0},
+    ):
+        with pytest.raises(ConfigError):
+            ZoningConfig(**bad)
+
+    saved_b = settings.to_dict()
+    mod_z = replace(settings, zonificacion=replace(settings.zonificacion, transicion_m=500.0))
+    assert method_differences(saved_b, mod_z) == []
+
+    saved_b2z = replace(
+        mod_z, deteccion=replace(mod_z.deteccion, variant_mode="B2Z")
+    ).to_dict()
+    assert method_differences(saved_b2z, mod_z) == []
+    assert any(
+        "zonificacion.transicion_m" in d for d in method_differences(saved_b2z, settings)
+    )

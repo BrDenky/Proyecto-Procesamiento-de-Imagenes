@@ -1,0 +1,19 @@
+{
+  "run_id": "M4_e3d7a8e5",
+  "method": "M4",
+  "params": {
+    "features": "F2",
+    "k": 3,
+    "min_area_km2": 200.0
+  },
+  "seed_medoid": 20261209,
+  "n_seeds": 1,
+  "extra": {
+    "n_zones_before": 3,
+    "n_zones_after": 3,
+    "n_merges": 0,
+    "frac_reassigned": 0.0,
+    "n_water_cells": 4,
+    "elapsed_s": 0.6148
+  }
+}
