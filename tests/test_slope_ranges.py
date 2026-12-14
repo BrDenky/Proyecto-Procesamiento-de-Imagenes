@@ -64,7 +64,7 @@ def test_range_table_counts_and_undefined_metrics():
 
     r = table["40–45°"]
     assert (r["vp"], r["fp"], r["fn"], r["vn"]) == (0, 0, 1, 1)
-    assert r["precision"] is None and r["sensibilidad"] == 0.0 and r["f1"] is None
+    assert r["precision"] is None and r["sensibilidad"] == 0.0 and r["f1"] == 0.0
 
     r = table[">45°"]
     assert (r["n_sin_etiqueta"], r["n_sin_prediccion"], r["n_evaluados"]) == (1, 1, 0)

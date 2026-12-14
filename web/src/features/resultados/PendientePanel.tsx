@@ -236,7 +236,14 @@ export function PendientePanel({ particion }: { particion: Particion }) {
                 <tr key={r.rango} className="border-b border-[var(--border)]/50">
                   <td className="px-2 py-1 font-medium text-[var(--text-1)]">{r.rango}</td>
                   <td className={td}>{formatNumber(r.area_km2, 2)}</td>
-                  <td className={td}>{formatNumber((100 * r.area_estimable_km2) / r.area_km2, 2)} %</td>
+                  <td className={td}>
+                    {formatNumber((100 * r.area_estimable_km2) / r.area_km2, 2)} %
+                    {!r.completo && (
+                      <span className="block text-[var(--text-2)]">
+                        {r.area_estimable_km2 > 0 ? "Estimación parcial" : "Sin estimación"}
+                      </span>
+                    )}
+                  </td>
                   <td className="px-2 py-1 text-[var(--text-2)]">
                     {r.estratos_no_estimables
                       ? String(r.estratos_no_estimables)
@@ -257,7 +264,7 @@ export function PendientePanel({ particion }: { particion: Particion }) {
           </table>
           <p className="mt-1.5 text-[11px] text-[var(--text-3)]">
             Cada punto evaluado representa el área de su cruce estrato × rango dividida entre los puntos del cruce.
-            Un cruce con área y sin puntos evaluados es no estimable y queda fuera.
+            En las filas parciales, la precisión, la sensibilidad y el F1 se refieren al área estimable.
           </p>
         </div>
       )}

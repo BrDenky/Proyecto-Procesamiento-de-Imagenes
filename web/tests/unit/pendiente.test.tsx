@@ -109,6 +109,7 @@ describe("PendientePanel", () => {
     fireEvent.click(screen.getByRole("radio", { name: "Pendiente del punto" }));
     fireEvent.click(screen.getByRole("radio", { name: "Área" }));
     expect(screen.getByText("239,62")).toBeInTheDocument();
+    expect(screen.getByText("Estimación parcial")).toBeInTheDocument();
     expect(screen.getByText("solo A")).toBeInTheDocument();
 
     expect(screen.getByText(/> 30°/)).toBeInTheDocument();

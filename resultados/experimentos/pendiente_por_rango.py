@@ -56,6 +56,7 @@ MUESTRA = PROJECT_ROOT / "data/validacion/muestra_2019_2020.csv"
 CONFIRMACION = PROJECT_ROOT / "data/validacion/muestra_confirmacion_v2_2019_2020.csv"
 PREDICCIONES = PROJECT_ROOT / "resultados/experimentos/b2_muestra_2019_2020.json"
 AREAS = PROJECT_ROOT / "resultados/experimentos/pendiente_areas_cruce.json"
+SCALE_M = 10  # Grilla UTM usada para muestrear los atributos y la máscara de B2.
 # Variante -> banda guardada. A2 es la máscara amplia (variante A) de la configuración B2; B2 ⊆ A2.
 VARIANTES = {"B2": "b2_mask_b", "A2": "b2_mask_a"}
 CAMPOS = {
@@ -146,10 +147,9 @@ def tabla_rangos(puntos: pd.DataFrame) -> pd.DataFrame:
 def descargar_areas(design: SampleDesign, destino: Path) -> dict[str, Any]:
     """Calcula en Earth Engine el área con evidencia de cada cruce y la guarda en ``destino``.
 
-    Los estratos son los del diseño de la muestra (variante B v1, ``deteccion.stats_scale``).
-    El cruce se reduce en UTM 17N para que ``slope_p90_30m`` se evalúe como en B2; el área del
-    diseño se calculó sin CRS explícita, así que los cruces de cada estrato se reescalan para
-    sumar exactamente ``stratum_area_km2``. ``area_km2_utm`` conserva el valor sin reescalar.
+    Los estratos son los del diseño de la muestra (variante B v1). Los cruces se reducen en
+    UTM 17N a la escala de muestreo de los puntos. Se guardan aparte las áreas de referencia
+    del diseño, que se calcularon en otra grilla.
     """
     from deslizamientos.gee import session
     from deslizamientos.gee import terrain as terrain_mod
@@ -170,53 +170,44 @@ def descargar_areas(design: SampleDesign, destino: Path) -> dict[str, Any]:
         "slope": analysis.terrain.slope,
         "slope_p90_30m": terrain_mod.slope_p90(analysis.terrain.slope, 30),
     }
-    escala = settings.deteccion.stats_scale
     salida: dict[str, Any] = {
         "par": PAR,
-        "escala_m": escala,
+        "escala_m": SCALE_M,
         "estratos": "variante B v1 (0 = ninguna, 1 = solo A, 2 = A y B)",
         "dem": "COPERNICUS/DEM/GLO30",
         "version": __version__,
         "commit": _commit(),
+        "areas_diseno_km2": {h.name: design.stratum_area_km2.get(h, 0.0) for h in Stratum},
         "campos": {},
     }
     for campo, capa in capas.items():
         print(f"Áreas por cruce estrato × rango de {campo} en Earth Engine…", flush=True)
-        areas = gee_validation.stratum_slope_areas(change, capa, analysis.aoi, escala)
-        suma_utm = {h: sum(a for (k, _), a in areas.items() if k == int(h)) for h in Stratum}
-        factor = {
-            int(h): (design.stratum_area_km2.get(h, 0.0) / suma_utm[h]) if suma_utm[h] else 0.0
-            for h in Stratum
-        }
+        areas = gee_validation.stratum_slope_areas(change, capa, analysis.aoi, SCALE_M)
         salida["campos"][campo] = [
             {
                 "estrato": h,
                 "codigo": c,
                 "rango": RANGE_CODES[c],
-                "area_km2_utm": a,
-                "area_km2": a * factor[h],
+                "area_km2": a,
             }
             for (h, c), a in sorted(areas.items())
         ]
-        salida.setdefault("factor_reescalado", {})[campo] = {
-            Stratum(h).name: f for h, f in factor.items()
-        }
+    comprobar_areas(salida)
     destino.write_text(json.dumps(salida, indent=2, ensure_ascii=False), encoding="utf-8")
-    comprobar_areas(salida, design)
     return salida
 
 
-def comprobar_areas(areas: Mapping[str, Any], design: SampleDesign) -> None:
-    """La suma de los cruces de cada estrato debe reproducir el área del diseño."""
-    for campo, filas in areas["campos"].items():
-        for h in Stratum:
-            suma = sum(f["area_km2"] for f in filas if f["estrato"] == int(h))
-            esperado = float(design.stratum_area_km2.get(h, 0.0))
-            if abs(suma - esperado) > max(1e-6, 1e-6 * esperado):
-                raise SystemExit(
-                    f"Áreas de {campo}: estrato {h.name} suma {suma:.6f} km², "
-                    f"el diseño tiene {esperado:.6f} km²."
-                )
+def comprobar_areas(areas: Mapping[str, Any]) -> None:
+    """Ambos campos deben dividir la misma superficie de cada estrato."""
+    if areas.get("escala_m") != SCALE_M or "factor_reescalado" in areas:
+        raise SystemExit(f"La caché debe usar áreas directas a {SCALE_M} m. Use --recalcular-areas.")
+    for h in Stratum:
+        totales = [
+            sum(f["area_km2"] for f in areas["campos"][campo] if f["estrato"] == int(h))
+            for campo in CAMPOS
+        ]
+        if abs(totales[0] - totales[1]) > max(1e-6, 1e-6 * max(totales)):
+            raise SystemExit(f"Los campos de pendiente cubren áreas distintas en el estrato {h.name}.")
 
 
 def areas_por_cruce(areas: Mapping[str, Any], campo: str) -> dict[tuple[int, str], float]:
@@ -393,13 +384,16 @@ def tabla_area_md(ponderada: pd.DataFrame, campo: str, particion: str) -> list[s
     for f in sub.itertuples(index=False):
         if f.area_km2 <= 0:
             continue
+        cobertura = f"{100 * f.area_estimable_km2 / f.area_km2:.2f} %"
+        if not f.completo:
+            cobertura += " (parcial)" if f.area_estimable_km2 > 0 else " (sin estimación)"
         faltan = (
             ", ".join(NOMBRES_ESTRATO[int(h)] for h in str(f.estratos_no_estimables).split(";"))
             if isinstance(f.estratos_no_estimables, str) and f.estratos_no_estimables
             else "—"
         )
         lineas.append(
-            f"| {f.rango} | {f.area_km2:.2f} | {100 * f.area_estimable_km2 / f.area_km2:.2f} % | "
+            f"| {f.rango} | {f.area_km2:.2f} | {cobertura} | "
             f"{faltan} | {f.vp_km2:.3f} | {f.fp_km2:.3f} | {f.fn_km2:.2f} | "
             f"{_fmt(f.precision)} | {_fmt(f.sensibilidad)} | {_fmt(f.f1)} |"
         )
@@ -440,7 +434,7 @@ def escribir_informe(
         "- **Unidad:** conteos de puntos en las tablas principales; la sección «Métricas por "
         "área» pondera por el área de cada cruce `estrato × rango`.",
         "",
-        "Entre paréntesis junto a cada métrica va su denominador. Un guion indica una métrica "
+        "La precisión y la sensibilidad muestran su denominador entre paréntesis. Un guion indica una métrica "
         "indeterminada (denominador cero). Los inciertos se cuentan pero no entran en la "
         "matriz de clasificación.",
         "",
@@ -475,18 +469,15 @@ def escribir_informe(
         "## Métricas por área",
         "",
         f"El área con evidencia de cada cruce `estrato de muestreo × rango de pendiente` se calculó "
-        f"en Earth Engine a {areas['escala_m']} m (UTM 17N) con los estratos de la muestra "
-        "(variante B v1). Cada punto evaluado del cruce representa el área del cruce dividida "
+        f"en Earth Engine con la grilla de muestreo de {areas['escala_m']} m (UTM 17N) y los "
+        "estratos de la variante B v1. Cada punto evaluado del cruce representa el área del cruce dividida "
         "por el número de puntos evaluados en él. Un cruce con área y sin puntos evaluados es "
         "**no estimable**: su área queda fuera de la estimación y el rango se marca como "
-        "incompleto. «Área estimable» es la parte del rango cubierta por cruces con etiquetas.",
+        "incompleto. Las métricas parciales se refieren al área cubierta por cruces con etiquetas.",
         "",
-        "Las áreas de cada estrato se reescalaron para sumar exactamente el área del diseño "
-        "(factores entre "
-        + f"{min(min(v.values()) for v in areas['factor_reescalado'].values()):.4f} y "
-        + f"{max(max(v.values()) for v in areas['factor_reescalado'].values()):.4f}"
-        + "): el diseño se calculó sin una CRS métrica explícita y aquí hace falta para que "
-        "el percentil 90 se evalúe como en B2. VP, FP y FN están en km².",
+        "La ponderación usa las áreas directas de la grilla de muestreo. Los totales originales "
+        "del diseño se calcularon a 30 m y se conservan como referencia en el JSON. VP, FP y FN "
+        "están en km².",
         "",
         "`slope`, todas las particiones:",
         "",
@@ -498,8 +489,8 @@ def escribir_informe(
         "",
         *resumen_no_estimables(cruces),
         "",
-        "La sensibilidad por área se ve dominada por el estrato «ninguna», que ocupa el 99,5 % "
-        "del cantón: un solo deslizamiento omitido en ese estrato pesa decenas de km². Por "
+        "El estrato «ninguna» concentra la mayor parte del área con evidencia. Un solo "
+        "deslizamiento omitido en ese estrato puede pesar decenas de km². Por "
         "eso un rango sin omisiones en ese estrato puede mostrar una sensibilidad alta con muy "
         "pocos puntos detrás.",
         "",
@@ -593,7 +584,7 @@ def main() -> None:
         areas = descargar_areas(design, AREAS)
     else:
         areas = json.loads(AREAS.read_text(encoding="utf-8"))
-        comprobar_areas(areas, design)
+        comprobar_areas(areas)
     tabla_ponderada, cruces = tabla_area(puntos, areas)
 
     puntos.to_csv(args.carpeta / "pendiente_por_rango_puntos.csv", index=False, float_format="%.4f")

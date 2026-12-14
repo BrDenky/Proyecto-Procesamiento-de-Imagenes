@@ -326,9 +326,7 @@ def binary_metrics(tp: float, fp: float, fn: float, tn: float) -> BinaryMetrics:
             raise ValidationError("La matriz de confusión no admite valores negativos.")
     precision = _ratio(tp, tp + fp)
     recall = _ratio(tp, tp + fn)
-    f1 = None
-    if precision is not None and recall is not None and precision + recall > 0:
-        f1 = 2 * precision * recall / (precision + recall)
+    f1 = _ratio(2 * tp, 2 * tp + fp + fn)
     denominator = math.sqrt((tp + fp) * (tp + fn) * (tn + fp) * (tn + fn))
     mcc = None if denominator == 0 else (tp * tn - fp * fn) / denominator
     return BinaryMetrics(

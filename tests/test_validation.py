@@ -60,8 +60,9 @@ def test_binary_metrics_known_values():
 
 def test_undefined_ratios_are_none_not_zero():
     m = binary_metrics(tp=0, fp=0, fn=3, tn=10)
-    assert m.precision is None and m.f1 is None and m.commission is None
+    assert m.precision is None and m.f1 == 0 and m.commission is None
     assert m.recall == 0 and m.mcc is None
+    assert binary_metrics(tp=0, fp=0, fn=0, tn=10).f1 is None
 
 
 def test_negative_counts_rejected():
@@ -177,7 +178,7 @@ def test_threshold_sweep_finds_separating_threshold():
     f1 = {r["umbral"]: r["f1"] for r in rows}
     assert f1[-0.3] == pytest.approx(1.0)
     assert f1[-0.1] < 1.0
-    assert f1[-0.6] is None  # nada detectado: precisión no definida
+    assert f1[-0.6] == 0
 
 
 # --- Entrada / salida ----------------------------------------------------------------------
