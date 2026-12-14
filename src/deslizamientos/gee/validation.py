@@ -60,6 +60,53 @@ def stratum_areas(
     return areas
 
 
+def slope_range_code(slope: ee.Image) -> ee.Image:
+    """Código de rango de pendiente de ``domain.slope_ranges``; -1 donde no hay dato.
+
+    0 = <15°, 1 = 15–20°, …, 5 = 35–40°, 6 = 40–45° (45° incluido), 7 = >45°.
+    """
+    code = ee.Image.constant(0)
+    for edge in (15, 20, 25, 30, 35, 40):
+        code = code.add(slope.gte(edge))
+    return code.add(slope.gt(45)).unmask(-1).rename("slope_range").toInt()
+
+
+def stratum_slope_areas(
+    change: ChangeResult, slope: ee.Image, region: ee.Geometry, scale: int = 30
+) -> dict[tuple[int, int], float]:
+    """Área (km²) con evidencia de cada cruce ``(estrato, código de rango de pendiente)``.
+
+    Se reduce en ``WORKING_CRS``: sin una CRS métrica explícita, Earth Engine evalúa los
+    filtros de vecindad (p. ej. ``slope_p90``) en EPSG:4326 y el percentil se degrada a la
+    pendiente del propio píxel.
+    """
+    combined = (
+        stratum_image(change)
+        .multiply(100)
+        .add(slope_range_code(slope).add(1))
+        .rename("cruce")
+    )
+    groups = (
+        ee.Image.pixelArea()
+        .addBands(combined)
+        .reduceRegion(
+            reducer=ee.Reducer.sum().group(groupField=1, groupName="cruce"),
+            geometry=region,
+            scale=scale,
+            crs=WORKING_CRS,
+            maxPixels=MAX_PIXELS,
+            tileScale=4,
+        )
+        .get("groups")
+        .getInfo()
+    )
+    areas: dict[tuple[int, int], float] = {}
+    for g in groups or []:
+        stratum, code = divmod(int(g["cruce"]), 100)
+        areas[(stratum, code - 1)] = float(g["sum"]) / 1e6
+    return areas
+
+
 def _attributes_image(change: ChangeResult, terrain: Terrain, confounders: ee.Image) -> ee.Image:
     return ee.Image.cat(
         change.score.unmask(0).rename("score"),

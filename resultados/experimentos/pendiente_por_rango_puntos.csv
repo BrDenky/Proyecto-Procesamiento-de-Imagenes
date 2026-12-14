@@ -1,0 +1,161 @@
+id,particion,estrato,etiqueta,causa,slope,rango_slope,slope_p90_30m,rango_slope_p90_30m,pred_B2,pred_A2
+2019_2020-0001,calibracion,0,no_deslizamiento,quema,28.0514,25–30°,29.0266,25–30°,0,0
+2019_2020-0002,prueba,0,no_deslizamiento,sin cambio visible,16.5697,15–20°,20.5238,20–25°,0,0
+2019_2020-0003,calibracion,0,no_deslizamiento,sin cambio visible,51.1139,>45°,51.1139,>45°,0,0
+2019_2020-0004,prueba,0,no_deslizamiento,sin cambio visible,14.2957,<15°,23.1269,20–25°,0,0
+2019_2020-0005,prueba,0,no_deslizamiento,sin cambio visible,6.5782,<15°,11.2404,<15°,0,0
+2019_2020-0006,calibracion,0,no_deslizamiento,cultivo o pasto,21.2725,20–25°,26.8685,25–30°,0,0
+2019_2020-0007,calibracion,0,no_deslizamiento,sin cambio visible,38.8491,35–40°,45.5677,>45°,0,0
+2019_2020-0008,prueba,0,no_deslizamiento,sin cambio visible,16.9892,15–20°,16.9892,15–20°,0,0
+2019_2020-0009,prueba,0,incierto,nube o sombra residual,22.1009,20–25°,22.5759,20–25°,0,0
+2019_2020-0010,calibracion,0,no_deslizamiento,sin cambio visible,33.5970,30–35°,33.5970,30–35°,0,0
+2019_2020-0011,calibracion,0,no_deslizamiento,sin cambio visible,21.0301,20–25°,21.0301,20–25°,0,0
+2019_2020-0012,calibracion,0,no_deslizamiento,cultivo o pasto,31.1061,30–35°,33.6500,30–35°,0,0
+2019_2020-0013,calibracion,0,deslizamiento,deslizamiento,40.5905,40–45°,43.1842,40–45°,0,0
+2019_2020-0014,prueba,0,no_deslizamiento,sin cambio visible,42.9910,40–45°,44.6574,40–45°,0,0
+2019_2020-0015,prueba,0,no_deslizamiento,sin cambio visible,37.6880,35–40°,37.6880,35–40°,0,0
+2019_2020-0016,calibracion,0,no_deslizamiento,cultivo o pasto,4.1662,<15°,6.2171,<15°,0,0
+2019_2020-0017,prueba,0,no_deslizamiento,sin cambio visible,33.1267,30–35°,33.1267,30–35°,0,0
+2019_2020-0018,prueba,0,no_deslizamiento,sin cambio visible,5.9413,<15°,6.5749,<15°,0,0
+2019_2020-0019,calibracion,0,no_deslizamiento,vía o construcción,9.7508,<15°,9.7508,<15°,0,0
+2019_2020-0020,prueba,0,no_deslizamiento,sin cambio visible,8.7799,<15°,11.2681,<15°,0,0
+2019_2020-0021,calibracion,0,no_deslizamiento,sin cambio visible,27.6727,25–30°,41.5495,40–45°,0,0
+2019_2020-0022,prueba,0,incierto,sin cambio visible,31.4766,30–35°,36.6999,35–40°,0,0
+2019_2020-0023,calibracion,0,deslizamiento,deslizamiento,5.2673,<15°,8.4473,<15°,0,0
+2019_2020-0024,prueba,0,incierto,sin cambio visible,18.1974,15–20°,20.6111,20–25°,0,0
+2019_2020-0025,prueba,0,no_deslizamiento,sin cambio visible,21.1916,20–25°,21.1916,20–25°,0,0
+2019_2020-0026,calibracion,0,no_deslizamiento,sin cambio visible,31.7763,30–35°,34.1602,30–35°,0,0
+2019_2020-0027,calibracion,0,no_deslizamiento,sin cambio visible,23.1807,20–25°,24.3859,20–25°,0,0
+2019_2020-0028,calibracion,0,no_deslizamiento,sin cambio visible,21.7647,20–25°,21.7647,20–25°,0,0
+2019_2020-0029,calibracion,0,no_deslizamiento,sin cambio visible,12.9781,<15°,20.6400,20–25°,0,0
+2019_2020-0030,calibracion,0,no_deslizamiento,sin cambio visible,26.4633,25–30°,34.0966,30–35°,0,0
+2019_2020-0031,prueba,0,incierto,sin cambio visible,18.8117,15–20°,18.8117,15–20°,0,0
+2019_2020-0032,prueba,0,no_deslizamiento,sin cambio visible,19.7718,15–20°,38.1785,35–40°,0,0
+2019_2020-0033,prueba,0,no_deslizamiento,sin cambio visible,34.6087,30–35°,34.6087,30–35°,0,0
+2019_2020-0034,prueba,0,no_deslizamiento,sin cambio visible,10.2975,<15°,14.2540,<15°,0,0
+2019_2020-0035,prueba,0,incierto,sin cambio visible,14.8671,<15°,20.1436,20–25°,0,0
+2019_2020-0036,calibracion,0,no_deslizamiento,sin cambio visible,28.2341,25–30°,33.3389,30–35°,0,0
+2019_2020-0037,calibracion,0,no_deslizamiento,sin cambio visible,22.3886,20–25°,27.0072,25–30°,0,0
+2019_2020-0038,calibracion,0,no_deslizamiento,sin cambio visible,45.9586,>45°,47.2985,>45°,0,0
+2019_2020-0039,prueba,0,incierto,nube o sombra residual,5.0546,<15°,6.4086,<15°,0,0
+2019_2020-0040,prueba,0,no_deslizamiento,sin cambio visible,27.9496,25–30°,38.1019,35–40°,0,0
+2019_2020-0041,calibracion,0,no_deslizamiento,río o erosión fluvial,0.0000,<15°,0.0000,<15°,0,0
+2019_2020-0042,calibracion,0,no_deslizamiento,sin cambio visible,18.6002,15–20°,24.3266,20–25°,0,0
+2019_2020-0043,calibracion,0,no_deslizamiento,sin cambio visible,48.1425,>45°,54.5721,>45°,0,0
+2019_2020-0044,prueba,0,no_deslizamiento,sin cambio visible,33.3966,30–35°,33.3966,30–35°,0,0
+2019_2020-0045,prueba,0,no_deslizamiento,sin cambio visible,37.2849,35–40°,37.6384,35–40°,0,0
+2019_2020-0046,prueba,0,no_deslizamiento,sin cambio visible,35.2969,35–40°,35.2969,35–40°,0,0
+2019_2020-0047,prueba,0,no_deslizamiento,sin cambio visible,2.6069,<15°,10.8792,<15°,0,0
+2019_2020-0048,prueba,0,no_deslizamiento,cultivo o pasto,5.8720,<15°,8.2069,<15°,0,0
+2019_2020-0049,calibracion,0,no_deslizamiento,sin cambio visible,9.2975,<15°,27.4941,25–30°,0,0
+2019_2020-0050,prueba,0,no_deslizamiento,sin cambio visible,18.1438,15–20°,27.1571,25–30°,0,0
+2019_2020-0051,calibracion,0,no_deslizamiento,sin cambio visible,13.0249,<15°,16.7040,15–20°,0,0
+2019_2020-0052,calibracion,0,incierto,sin cambio visible,14.9112,<15°,16.6942,15–20°,0,0
+2019_2020-0053,calibracion,0,no_deslizamiento,sin cambio visible,42.7174,40–45°,42.7174,40–45°,0,0
+2019_2020-0054,calibracion,0,no_deslizamiento,sin cambio visible,4.1612,<15°,5.8917,<15°,0,0
+2019_2020-0055,prueba,0,no_deslizamiento,sin cambio visible,17.8901,15–20°,18.7109,15–20°,0,0
+2019_2020-0056,prueba,0,incierto,sin cambio visible,15.3040,15–20°,15.3040,15–20°,0,0
+2019_2020-0057,prueba,0,no_deslizamiento,sin cambio visible,12.5799,<15°,24.2365,20–25°,0,0
+2019_2020-0058,prueba,0,no_deslizamiento,cultivo o pasto,24.0794,20–25°,28.5595,25–30°,0,0
+2019_2020-0059,calibracion,0,incierto,sin cambio visible,44.0321,40–45°,49.3135,>45°,0,0
+2019_2020-0060,prueba,0,no_deslizamiento,quema,18.7140,15–20°,18.7140,15–20°,0,0
+2019_2020-0061,calibracion,1,no_deslizamiento,río o erosión fluvial,23.5178,20–25°,40.2925,40–45°,0,0
+2019_2020-0062,prueba,1,incierto,sin cambio visible,5.9027,<15°,12.2911,<15°,0,1
+2019_2020-0063,prueba,1,no_deslizamiento,río o erosión fluvial,7.8507,<15°,12.7567,<15°,0,0
+2019_2020-0064,calibracion,1,no_deslizamiento,sin cambio visible,13.1629,<15°,13.4965,<15°,0,1
+2019_2020-0065,calibracion,1,no_deslizamiento,río o erosión fluvial,7.5418,<15°,15.0986,15–20°,0,1
+2019_2020-0066,calibracion,1,no_deslizamiento,río o erosión fluvial,22.3121,20–25°,29.5729,25–30°,0,1
+2019_2020-0067,prueba,1,no_deslizamiento,cultivo o pasto,1.3773,<15°,1.5154,<15°,0,1
+2019_2020-0068,prueba,1,incierto,sin cambio visible,14.4717,<15°,21.8989,20–25°,1,1
+2019_2020-0069,calibracion,1,no_deslizamiento,río o erosión fluvial,6.0165,<15°,18.5028,15–20°,0,1
+2019_2020-0070,calibracion,1,incierto,sin cambio visible,10.3216,<15°,19.8280,15–20°,1,1
+2019_2020-0071,prueba,1,no_deslizamiento,sin cambio visible,0.0000,<15°,0.0000,<15°,0,1
+2019_2020-0072,prueba,1,incierto,sin cambio visible,12.7274,<15°,16.6479,15–20°,0,0
+2019_2020-0073,calibracion,1,no_deslizamiento,cultivo o pasto,6.2990,<15°,7.4022,<15°,0,1
+2019_2020-0074,calibracion,1,no_deslizamiento,vía o construcción,5.1098,<15°,6.9633,<15°,0,0
+2019_2020-0075,prueba,1,no_deslizamiento,sin cambio visible,14.6670,<15°,16.2569,15–20°,0,1
+2019_2020-0076,prueba,1,no_deslizamiento,cultivo o pasto,13.9830,<15°,20.4880,20–25°,1,1
+2019_2020-0077,calibracion,1,no_deslizamiento,cultivo o pasto,5.5602,<15°,5.6292,<15°,0,1
+2019_2020-0078,calibracion,1,no_deslizamiento,cultivo o pasto,0.9284,<15°,0.9284,<15°,0,1
+2019_2020-0079,calibracion,1,deslizamiento,deslizamiento,13.0464,<15°,20.6312,20–25°,1,1
+2019_2020-0080,calibracion,1,incierto,sin cambio visible,2.3011,<15°,2.6576,<15°,0,1
+2019_2020-0081,calibracion,1,no_deslizamiento,sin cambio visible,10.2499,<15°,22.2463,20–25°,0,0
+2019_2020-0082,prueba,1,no_deslizamiento,cultivo o pasto,7.1566,<15°,7.7770,<15°,0,1
+2019_2020-0083,calibracion,1,no_deslizamiento,vía o construcción,1.0316,<15°,1.0316,<15°,0,1
+2019_2020-0084,calibracion,1,no_deslizamiento,sin cambio visible,6.4524,<15°,23.2211,20–25°,0,1
+2019_2020-0085,prueba,1,no_deslizamiento,cultivo o pasto,6.9017,<15°,19.8642,15–20°,0,1
+2019_2020-0086,prueba,1,incierto,sin cambio visible,11.3310,<15°,12.9611,<15°,0,1
+2019_2020-0087,prueba,1,no_deslizamiento,río o erosión fluvial,25.0540,25–30°,30.7773,30–35°,0,1
+2019_2020-0088,prueba,1,no_deslizamiento,cultivo o pasto,2.1308,<15°,6.9415,<15°,0,1
+2019_2020-0089,calibracion,1,no_deslizamiento,cultivo o pasto,1.1077,<15°,1.1077,<15°,0,1
+2019_2020-0090,prueba,1,incierto,sin cambio visible,0.0000,<15°,0.0000,<15°,0,1
+2019_2020-0091,prueba,1,no_deslizamiento,cultivo o pasto,4.3950,<15°,5.6928,<15°,0,1
+2019_2020-0092,calibracion,1,no_deslizamiento,cultivo o pasto,14.0743,<15°,14.5512,<15°,0,1
+2019_2020-0093,calibracion,1,no_deslizamiento,vía o construcción,1.2579,<15°,1.3263,<15°,0,1
+2019_2020-0094,prueba,1,no_deslizamiento,cultivo o pasto,5.2001,<15°,5.9265,<15°,0,1
+2019_2020-0095,calibracion,1,no_deslizamiento,río o erosión fluvial,1.3953,<15°,25.2456,25–30°,0,1
+2019_2020-0096,calibracion,1,no_deslizamiento,sin cambio visible,14.2211,<15°,14.2211,<15°,0,1
+2019_2020-0097,calibracion,1,no_deslizamiento,cultivo o pasto,8.3378,<15°,8.3378,<15°,0,0
+2019_2020-0098,calibracion,1,no_deslizamiento,sin cambio visible,5.7974,<15°,15.2980,15–20°,0,1
+2019_2020-0099,prueba,1,no_deslizamiento,vía o construcción,14.2927,<15°,23.3692,20–25°,1,1
+2019_2020-0100,prueba,1,deslizamiento,deslizamiento,12.2218,<15°,23.8665,20–25°,1,1
+2019_2020-0101,calibracion,2,deslizamiento,deslizamiento,31.1991,30–35°,31.1991,30–35°,1,1
+2019_2020-0102,prueba,2,no_deslizamiento,quema,25.3628,25–30°,28.7569,25–30°,0,1
+2019_2020-0103,calibracion,2,deslizamiento,deslizamiento,16.9148,15–20°,30.4252,30–35°,1,1
+2019_2020-0104,calibracion,2,no_deslizamiento,sin cambio visible,16.0328,15–20°,27.4913,25–30°,1,1
+2019_2020-0105,calibracion,2,deslizamiento,deslizamiento,17.8120,15–20°,19.3829,15–20°,1,1
+2019_2020-0106,calibracion,2,no_deslizamiento,tala o desbroce,37.7447,35–40°,37.7447,35–40°,0,1
+2019_2020-0107,calibracion,2,no_deslizamiento,sin cambio visible,35.7525,35–40°,36.1231,35–40°,0,0
+2019_2020-0108,prueba,2,incierto,sin cambio visible,38.5112,35–40°,43.0918,40–45°,0,1
+2019_2020-0109,calibracion,2,no_deslizamiento,tala o desbroce,35.5371,35–40°,36.8962,35–40°,0,1
+2019_2020-0110,calibracion,2,no_deslizamiento,vía o construcción,15.7562,15–20°,22.7539,20–25°,1,1
+2019_2020-0111,prueba,2,incierto,sin cambio visible,27.1932,25–30°,33.5689,30–35°,0,0
+2019_2020-0112,calibracion,2,deslizamiento,deslizamiento,18.8081,15–20°,23.7003,20–25°,1,1
+2019_2020-0113,calibracion,2,no_deslizamiento,sin cambio visible,21.3124,20–25°,22.9161,20–25°,0,1
+2019_2020-0114,calibracion,2,no_deslizamiento,sin cambio visible,38.4601,35–40°,46.3347,>45°,0,0
+2019_2020-0115,prueba,2,no_deslizamiento,sin cambio visible,35.0768,35–40°,35.0768,35–40°,0,0
+2019_2020-0116,calibracion,2,no_deslizamiento,sin cambio visible,44.9301,40–45°,45.9908,>45°,0,0
+2019_2020-0117,prueba,2,deslizamiento,deslizamiento,27.6001,25–30°,27.6001,25–30°,1,1
+2019_2020-0118,calibracion,2,no_deslizamiento,tala o desbroce,15.6888,15–20°,17.6629,15–20°,0,1
+2019_2020-0119,prueba,2,no_deslizamiento,cultivo o pasto,22.2748,20–25°,22.2748,20–25°,0,1
+2019_2020-0120,calibracion,2,no_deslizamiento,sin cambio visible,31.7717,30–35°,31.7717,30–35°,0,0
+2019_2020-0121,calibracion,2,incierto,sin cambio visible,23.7231,20–25°,33.4289,30–35°,0,0
+2019_2020-0122,calibracion,2,incierto,sin cambio visible,16.4910,15–20°,19.9584,15–20°,0,0
+2019_2020-0123,calibracion,2,no_deslizamiento,sin cambio visible,39.6951,35–40°,39.6951,35–40°,0,1
+2019_2020-0124,calibracion,2,no_deslizamiento,quema,30.3913,30–35°,30.3913,30–35°,1,1
+2019_2020-0125,prueba,2,no_deslizamiento,sin cambio visible,21.0743,20–25°,23.1243,20–25°,0,0
+2019_2020-0126,calibracion,2,no_deslizamiento,otro,40.0215,40–45°,40.2052,40–45°,0,1
+2019_2020-0127,prueba,2,no_deslizamiento,sin cambio visible,19.6872,15–20°,25.0959,25–30°,1,1
+2019_2020-0128,calibracion,2,no_deslizamiento,río o erosión fluvial,20.9537,20–25°,21.5245,20–25°,0,1
+2019_2020-0129,prueba,2,no_deslizamiento,quema,32.0328,30–35°,38.4117,35–40°,0,1
+2019_2020-0130,calibracion,2,no_deslizamiento,cultivo o pasto,20.0567,20–25°,20.0567,20–25°,0,1
+2019_2020-0131,calibracion,2,no_deslizamiento,cultivo o pasto,25.8667,25–30°,25.8667,25–30°,1,1
+2019_2020-0132,calibracion,2,no_deslizamiento,sin cambio visible,23.9641,20–25°,23.9641,20–25°,0,0
+2019_2020-0133,prueba,2,no_deslizamiento,sin cambio visible,27.4988,25–30°,27.4988,25–30°,0,0
+2019_2020-0134,calibracion,2,no_deslizamiento,sin cambio visible,30.0851,30–35°,35.6572,35–40°,0,1
+2019_2020-0135,prueba,2,deslizamiento,quema,44.6226,40–45°,44.6226,40–45°,0,1
+2019_2020-0136,prueba,2,no_deslizamiento,cultivo o pasto,22.5276,20–25°,23.6352,20–25°,1,1
+2019_2020-0137,calibracion,2,no_deslizamiento,sin cambio visible,36.9484,35–40°,40.6154,40–45°,0,1
+2019_2020-0138,prueba,2,incierto,sin cambio visible,18.2421,15–20°,20.7363,20–25°,1,1
+2019_2020-0139,prueba,2,no_deslizamiento,sin cambio visible,34.5267,30–35°,34.5267,30–35°,0,0
+2019_2020-0140,calibracion,2,no_deslizamiento,sin cambio visible,24.5972,20–25°,28.3238,25–30°,1,1
+2019_2020-0141,calibracion,2,deslizamiento,deslizamiento,37.3041,35–40°,37.3041,35–40°,1,1
+2019_2020-0142,calibracion,2,no_deslizamiento,cultivo o pasto,19.6657,15–20°,24.2429,20–25°,0,0
+2019_2020-0143,prueba,2,deslizamiento,deslizamiento,31.7989,30–35°,37.4105,35–40°,1,1
+2019_2020-0144,calibracion,2,no_deslizamiento,quema,19.8538,15–20°,20.3041,20–25°,0,0
+2019_2020-0145,calibracion,2,no_deslizamiento,sin cambio visible,48.4484,>45°,49.1582,>45°,0,1
+2019_2020-0146,prueba,2,deslizamiento,deslizamiento,37.5930,35–40°,47.5508,>45°,1,1
+2019_2020-0147,calibracion,2,no_deslizamiento,quema,26.6578,25–30°,35.5350,35–40°,1,1
+2019_2020-0148,prueba,2,no_deslizamiento,sin cambio visible,26.1971,25–30°,27.9002,25–30°,1,1
+2019_2020-0149,prueba,2,incierto,sin cambio visible,28.5453,25–30°,30.3687,30–35°,1,1
+2019_2020-0150,prueba,2,no_deslizamiento,sin cambio visible,23.6791,20–25°,25.3470,25–30°,1,1
+2019_2020-0151,calibracion,2,no_deslizamiento,sin cambio visible,33.8077,30–35°,35.6164,35–40°,0,1
+2019_2020-0152,prueba,2,no_deslizamiento,sin cambio visible,22.0209,20–25°,26.2718,25–30°,1,1
+2019_2020-0153,calibracion,2,incierto,sin cambio visible,37.9157,35–40°,39.0753,35–40°,0,1
+2019_2020-0154,calibracion,2,no_deslizamiento,sin cambio visible,32.2740,30–35°,35.2081,35–40°,0,1
+2019_2020-0155,prueba,2,no_deslizamiento,sin cambio visible,25.0301,25–30°,27.5912,25–30°,0,0
+2019_2020-0156,prueba,2,no_deslizamiento,quema,45.1927,>45°,45.1927,>45°,0,1
+2019_2020-0157,calibracion,2,deslizamiento,deslizamiento,25.9261,25–30°,28.4895,25–30°,1,1
+2019_2020-0158,calibracion,2,no_deslizamiento,quema,15.1531,15–20°,17.8092,15–20°,0,1
+2019_2020-0159,prueba,2,no_deslizamiento,quema,32.2328,30–35°,32.2328,30–35°,1,1
+2019_2020-0160,prueba,2,incierto,sin cambio visible,16.3222,15–20°,24.5880,20–25°,0,0

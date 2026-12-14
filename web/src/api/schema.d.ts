@@ -363,6 +363,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/validacion/pendiente": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Rendimiento Pendiente
+         * @description Desempeño de B2 por rangos de pendiente (tablas de ``resultados/experimentos``).
+         */
+        get: operations["get_rendimiento_pendiente_api_validacion_pendiente_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/validacion/{campana}/puntos": {
         parameters: {
             query?: never;
@@ -2062,6 +2082,39 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["TrabajoResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_rendimiento_pendiente_api_validacion_pendiente_get: {
+        parameters: {
+            query?: {
+                variante?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
                 };
             };
             /** @description Validation Error */

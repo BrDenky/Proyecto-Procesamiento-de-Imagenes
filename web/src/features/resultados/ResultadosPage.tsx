@@ -24,6 +24,7 @@ import {
 import { buildMapUrl } from "@/lib/url";
 import { formatNumber, formatPercent } from "@/lib/format";
 import { useMapStore } from "@/stores/mapStore";
+import { PendientePanel } from "./PendientePanel";
 
 function autoColumns(rows: Array<Record<string, unknown>>): ColumnDef<Record<string, unknown>, unknown>[] {
   if (!rows.length) return [];
@@ -432,6 +433,10 @@ export function ResultadosPage() {
                   </div>
                   {calChart && <EChart option={calChart} height={220} exportName={`calibracion_${calIdx}`} />}
                 </div>
+              </Panel>
+
+              <Panel title="Desempeño de B2 por rango de pendiente" defaultOpen={false}>
+                <PendientePanel particion={split} />
               </Panel>
 
               <Panel title="Delimitación: IoU con polígonos de referencia" defaultOpen={false}>

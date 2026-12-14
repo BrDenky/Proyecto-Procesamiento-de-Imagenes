@@ -847,3 +847,58 @@ def reference_iou(
     analysis = get_analysis(pair_settings(settings), aoi_key)
     with gee_slot():
         return gee_validation.reference_iou(analysis.pair_change(pair), reference_geojson)
+
+
+# --- Desempeño por rango de pendiente (plan_pendiente.md) ------------------------------------
+
+EXPERIMENTS_DIR = PROJECT_ROOT / "resultados" / "experimentos"
+
+
+def _csv_records(path: Path) -> list[dict[str, Any]]:
+    import pandas as pd
+
+    if not path.exists():
+        return []
+    df = pd.read_csv(path, encoding="utf-8")
+    return df.astype(object).where(pd.notna(df), None).to_dict(orient="records")
+
+
+def slope_range_results(
+    variante: str = "B2", results_dir: Path = EXPERIMENTS_DIR
+) -> dict[str, Any]:
+    """Tablas precalculadas por ``resultados/experimentos/pendiente_*.py``.
+
+    Devuelve las filas por punto y por área de ``variante`` (todas las particiones y ambos
+    campos de pendiente) y la comparación de umbrales. ``disponible`` es falso si aún no se
+    ejecutó el script.
+    """
+    puntos = [r for r in _csv_records(results_dir / "pendiente_por_rango.csv") if r["variante"] == variante]
+    area = [
+        r for r in _csv_records(results_dir / "pendiente_por_rango_area.csv") if r["variante"] == variante
+    ]
+    reglas = _csv_records(results_dir / "pendiente_reglas.csv")
+    reglas_rango = _csv_records(results_dir / "pendiente_reglas_por_rango.csv")
+    elegido = next((r["umbral_p90"] for r in reglas if r.get("elegido")), None)
+    return {
+        "disponible": bool(puntos),
+        "variante": variante,
+        "par": "2019→2020",
+        "campos": {
+            "slope": "Pendiente en el punto (Copernicus DEM 30 m)",
+            "slope_p90_30m": "Percentil 90 de la pendiente en 30 m (filtro de B2)",
+        },
+        "puntos": puntos,
+        "area": area,
+        "reglas": {
+            "disponible": bool(reglas),
+            "umbral_vigente": 17.0,
+            "umbral_elegido": elegido,
+            "filas": reglas,
+            "por_rango": reglas_rango,
+        },
+        "nota": (
+            "Conteos por punto con su soporte; las métricas por área ponderan cada cruce "
+            "estrato × rango por su superficie con evidencia. Con 14 deslizamientos de "
+            "referencia, las diferencias entre rangos son descriptivas."
+        ),
+    }

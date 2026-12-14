@@ -89,6 +89,14 @@ def post_crear_campana(body: CrearCampanaRequest) -> TrabajoResponse:
     return JOB_MANAGER.submit("nueva_campana", _run)
 
 
+@router.get("/validacion/pendiente")
+def get_rendimiento_pendiente(
+    variante: str = Query(default="B2", pattern="^(B2|A2)$"),
+) -> dict[str, Any]:
+    """Desempeño de B2 por rangos de pendiente (tablas de ``resultados/experimentos``)."""
+    return validacion.slope_range_results(variante)
+
+
 @router.get("/validacion/{campana}/puntos")
 def get_puntos_ciegos(
     campana: str,

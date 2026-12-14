@@ -1154,6 +1154,53 @@
         }
       }
     },
+    "/api/validacion/pendiente": {
+      "get": {
+        "tags": [
+          "validacion"
+        ],
+        "summary": "Get Rendimiento Pendiente",
+        "description": "Desempeño de B2 por rangos de pendiente (tablas de ``resultados/experimentos``).",
+        "operationId": "get_rendimiento_pendiente_api_validacion_pendiente_get",
+        "parameters": [
+          {
+            "name": "variante",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "pattern": "^(B2|A2)$",
+              "default": "B2",
+              "title": "Variante"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true,
+                  "title": "Response Get Rendimiento Pendiente Api Validacion Pendiente Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/validacion/{campana}/puntos": {
       "get": {
         "tags": [

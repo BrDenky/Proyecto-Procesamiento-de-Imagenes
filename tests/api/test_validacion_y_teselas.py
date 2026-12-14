@@ -140,3 +140,26 @@ def test_proxy_teselas_cache_en_disco_y_renovacion(monkeypatch, tmp_path):
     assert first == png_sample
     assert second == png_sample
     assert downloads["n"] == 1  # segunda lectura servida desde disco
+
+
+def test_rendimiento_por_pendiente_reconcilia_con_b2(client: TestClient):
+    res = client.get("/api/validacion/pendiente")
+    assert res.status_code == 200
+    data = res.json()
+    assert data["disponible"] is True
+    for particion, esperado in {
+        "calibracion": (7, 6, 2, 65),
+        "prueba": (4, 8, 1, 43),
+        "todas": (11, 14, 3, 108),
+    }.items():
+        for campo in ("slope", "slope_p90_30m"):
+            filas = [
+                r
+                for r in data["puntos"]
+                if r["particion"] == particion and r["campo_pendiente"] == campo
+            ]
+            assert len(filas) == 9
+            assert tuple(sum(r[k] for r in filas) for k in ("vp", "fp", "fn", "vn")) == esperado
+    assert {r["campo_pendiente"] for r in data["area"]} == {"slope", "slope_p90_30m"}
+    assert data["reglas"]["umbral_vigente"] == 17.0
+    assert client.get("/api/validacion/pendiente?variante=X").status_code in (400, 422)

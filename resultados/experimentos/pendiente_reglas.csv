@@ -1,0 +1,7 @@
+umbral_p90,vigente,particion,n,vp,fp,fn,vn,precision_ponderada,sensibilidad_ponderada,f1_ponderado,aciertos_perdidos,aciertos_ganados,falsas_alarmas_evitadas,falsas_alarmas_anadidas,aciertos_perdidos_por_falsa_alarma_evitada,elegido
+15.000000,False,calibracion,80,7,7,2,64,0.500000,0.009328,0.018314,0,0,0,1,,False
+17.000000,True,calibracion,80,7,6,2,65,0.534346,0.009328,0.018336,0,0,0,0,,True
+20.000000,False,calibracion,80,6,6,3,65,0.495166,0.007973,0.015694,1,0,0,0,,False
+25.000000,False,calibracion,80,4,5,5,66,0.444444,0.005419,0.010708,3,0,1,0,3.0,False
+30.000000,False,calibracion,80,3,2,6,69,0.600000,0.004064,0.008074,4,0,4,0,1.0,False
+17.000000,True,prueba,56,4,8,1,43,0.333333,0.790970,0.469013,0,0,0,0,,True

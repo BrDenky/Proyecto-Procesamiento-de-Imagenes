@@ -1,6 +1,6 @@
 # Plan de implementación para evaluar la detección por rangos de pendiente
 
-**Estado:** pendiente. Este plan recoge los seis rangos solicitados por la profesora.
+**Estado:** implementado. Pasos 1–3 en `resultados/experimentos/pendiente_por_rango.md` (por punto y ponderado por área), paso 4 en `resultados/experimentos/pendiente_reglas.md` (se mantiene el umbral de 17°) y tabla consultable en la app web (Resultados → Rendimiento → «Desempeño de B2 por rango de pendiente»). Queda pendiente repetir la evaluación con la muestra de confirmación cuando tenga etiquetas. Este plan recoge los seis rangos solicitados por la profesora.
 
 ## Pregunta
 
