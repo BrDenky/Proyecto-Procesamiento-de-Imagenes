@@ -78,3 +78,17 @@ Comando: `deslizamientos lluvia eventos` (93 movimientos en masa SNGR `2011–20
 Script exploratorio de Fase P7 (T27): `resultados/lluvia/analizar_episodios.py`. Compara 5 episodios con cobertura óptica (`3` prioritarios con eventos SNGR y `2` controles fuertes sin reportes SNGR) usando ventanas cortas `±60 d` (o `±90 d` si cobertura S2 < 50 %) frente al par anual que contiene cada episodio. La columna `sngr_evaluables_ep` indica cuántos eventos SNGR cayeron dentro del radio circular de análisis (`≤ 15 km` del centroide de lluvia).
 
 Como parte del cierre exploratorio de P7, el script sorteó la muestra estratificada independiente `data/validacion/muestra_episodio_20240102.csv` (`.kml` y `.json`, 30 puntos sin solape a `< 100 m` con muestras previas) para fotointerpretación ciega futura.
+
+### NDVI en ventanas secas y lluviosas
+
+El informe [comparacion_ndvi_lluvia.md](comparacion_ndvi_lluvia.md) resume el contraste temporal de Sentinel-2 con CHIRPS para 2019–2020. `comparacion_ndvi_lluvia.csv` contiene los grupos comparables por punto, mes y duración. `sensibilidad_ndvi_lluvia.csv` muestra la rejilla de cortes adicionales de NDVI y lluvia sobre B2 en calibración, con la pendiente fija.
+
+```powershell
+.\.venv\Scripts\python.exe resultados/lluvia/comparar_ndvi_lluvia.py --proyecto MI_PROYECTO
+```
+
+Para repetir únicamente la rejilla con los datos publicados, use `--solo-sensibilidad`. Los rangos de pendiente solicitados para una evaluación posterior quedan en [plan_pendiente.md](../../plan_pendiente.md).
+
+### Resolución de las fuentes de lluvia
+
+El producto **GOES-16 ABI RRQPE en disco completo** es una alternativa histórica a CHIRPS con píxeles nominales de **2 km**. Incluso a esa escala, un píxel de lluvia cubre numerosas celdas de la malla de 1 km y miles de píxeles Sentinel-2 de 10 m. Se conserva CHIRPS para mantener la base climatológica y la comparación reproducible publicada. Para comprobar lluvia a escala local se necesitan observaciones de estaciones o radar meteorológico con cobertura comprobada en Cotacachi durante las fechas del estudio. El repositorio carece de esas series de referencia. [Especificación de NOAA](https://www.ncei.noaa.gov/access/metadata/landing-page/bin/iso?id=gov.noaa.ncdc%3AC01517) · [Archivo GOES-16](https://registry.opendata.aws/noaa-goes/) · [Visor del INAMHI](https://servicios.inamhi.gob.ec/aplicaciones-web/)

@@ -186,3 +186,19 @@ def ndvi_observations(
         .map(to_feature)
         .filter(ee.Filter.notNull(["ndvi"]))
     )
+
+
+def ndvi_observations_at_points(
+    aoi: ee.Geometry, points: ee.FeatureCollection, start: str, end: str, cfg: Sentinel2Config
+) -> ee.FeatureCollection:
+    """Muestrea el NDVI de cada escena limpia a 10 m en puntos con la propiedad ``sid``."""
+
+    def sample_image(image: ee.Image) -> ee.FeatureCollection:
+        captured = image.date().format("YYYY-MM-dd", "America/Guayaquil")
+        ndvi = image.normalizedDifference(["B8", "B4"]).rename("ndvi")
+        return ndvi.sampleRegions(
+            collection=points, properties=["sid"], scale=10, tileScale=4
+        ).map(lambda sample: sample.set("fecha", captured))
+
+    scenes = cloud_masked_collection(aoi, start, end, cfg)
+    return ee.FeatureCollection(scenes.map(sample_image)).flatten()
