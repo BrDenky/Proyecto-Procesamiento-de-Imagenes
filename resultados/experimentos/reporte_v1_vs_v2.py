@@ -293,6 +293,10 @@ def main() -> None:
                 "",
                 "## 4. Comparación multi-año en caché: B (v1) vs B2 (v2)",
                 "",
+                "Áreas calculadas a 10 m, la escala de las máscaras validadas. A 30 m la unidad mínima "
+                "cartografiable se cuenta en píxeles de 30 m y exagera la reducción de B2 "
+                "(ver `comparar_b_vs_b2.py`).",
+                "",
                 "| Par | Calidad | A v1 (km²) | B v1 (km²) | B2 v2 (km²) | Cambio B2 vs B (%) |",
                 "|---|---|---:|---:|---:|---:|",
             ]

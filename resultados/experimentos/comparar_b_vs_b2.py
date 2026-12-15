@@ -1,6 +1,12 @@
 """Compara áreas por par y exhaustividad SNGR entre B (v1) y B2 (v2) desde la caché en disco.
 
-No realiza peticiones nuevas a Earth Engine: lee de ``resultados/precalculo/``.
+No realiza peticiones nuevas a Earth Engine si la caché está completa: lee de
+``resultados/precalculo/``.
+
+Las áreas se calculan a ``ESCALA_AREAS_M`` = 10 m, la escala de las máscaras validadas (muestra y
+SNGR). Con la escala de ``stats_scale`` (30 m) Earth Engine no suma las máscaras de 10 m: recalcula
+la cadena a 30 m y la unidad mínima cartografiable se cuenta en píxeles de 30 m (5 px de B =
+4 500 m², 8 px de B2 = 7 200 m²), lo que exagera la reducción de B2 frente a B.
 Uso:
     .\\.venv\\Scripts\\python.exe resultados/experimentos/comparar_b_vs_b2.py
 """
@@ -18,10 +24,19 @@ from deslizamientos.domain.quality import classify_years, consecutive_pairs, usa
 from deslizamientos.gee.aoi import resolve_aoi
 from deslizamientos.precompute import CONTROL_ARGS, SNGR_LAST_YEAR
 
+ESCALA_AREAS_M = 10
+
 
 def main() -> None:
     settings = load_settings()
     settings_b2 = replace(settings, deteccion=replace(settings.deteccion, variant_mode="B2"))
+    # Solo las áreas usan 10 m; el contraste SNGR ya muestrea a 10 m y conserva sus ajustes.
+    area_v1 = replace(
+        settings,
+        deteccion=replace(settings.deteccion, stats_scale=ESCALA_AREAS_M),
+        variante_b2=replace(settings.variante_b2, stats_scale=ESCALA_AREAS_M),
+    )
+    area_b2 = replace(area_v1, deteccion=replace(area_v1.deteccion, variant_mode="B2"))
     aoi = resolve_aoi(settings.aoi)
     services.register_aoi(aoi)
 
@@ -32,8 +47,8 @@ def main() -> None:
 
     pair_rows = []
     for pair in series:
-        st_v1 = services.pair_stats(settings, aoi.key, pair)
-        st_b2 = services.pair_stats(settings_b2, aoi.key, pair)
+        st_v1 = services.pair_stats(area_v1, aoi.key, pair)
+        st_b2 = services.pair_stats(area_b2, aoi.key, pair)
         red_b = st_v1.filtered_fraction
         red_b2 = (
             max(0.0, 1.0 - st_b2.total_km2 / st_v1.variant_a_km2)
@@ -55,6 +70,7 @@ def main() -> None:
                     if st_v1.total_km2 <= 0
                     else round(100 * (st_b2.total_km2 - st_v1.total_km2) / st_v1.total_km2, 1)
                 ),
+                "Escala (m)": ESCALA_AREAS_M,
             }
         )
 

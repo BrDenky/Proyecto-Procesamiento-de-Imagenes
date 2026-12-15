@@ -9,8 +9,8 @@ Evaluación única sobre la partición **`prueba`** (reservada sin tocar durante
 | `V1-A-prueba` | prueba | 56 | 5 | 5 | 27 | 0 | 0.1639 | [0.034, 0.301] | 1.0000 | 0.2816 | -0.0548 | +FP: 7 cultivo o pasto, 2 río o erosión fluvial, 2 sin cambio visible, 1 vía o construcción |
 | `V1-B-prueba` | prueba | 56 | 5 | 4 | 15 | 1 | 0.2105 | [0.053, 0.421] | 0.8361 | 0.3364 | 0.0000 | 0 |
 | `FINAL-B2-prueba` | prueba | 56 | 5 | 4 | 8 | 1 | 0.3333 | [0.081, 0.613] | 0.7910 | 0.4690 | 0.1327 | 5 sin cambio visible; 3 quema; 1 cultivo o pasto; +FP: 1 cultivo o pasto, 1 vía o construcción |
-| `FINAL-ML-prueba` | prueba | 56 | 5 | 0 | 0 | 5 |  |  | 0.0000 |  |  | 9 sin cambio visible; 4 quema; 2 cultivo o pasto |
-| `FINAL-B2ML-prueba` | prueba | 56 | 5 | 0 | 0 | 5 |  |  | 0.0000 |  |  | 9 sin cambio visible; 4 quema; 2 cultivo o pasto |
+| `FINAL-ML-prueba` | prueba | 56 | 5 | 0 | 0 | 5 |  |  | 0.0000 | 0.0000 | -0.3364 | 9 sin cambio visible; 4 quema; 2 cultivo o pasto |
+| `FINAL-B2ML-prueba` | prueba | 56 | 5 | 0 | 0 | 5 |  |  | 0.0000 | 0.0000 | -0.3364 | 9 sin cambio visible; 4 quema; 2 cultivo o pasto |
 | `V1-A-todas` | todas | 136 | 14 | 12 | 73 | 2 | 0.1463 | [0.073, 0.224] | 0.0188 | 0.0333 | 0.0036 | +FP: 13 cultivo o pasto, 7 río o erosión fluvial, 7 sin cambio visible, 4 vía o construcción |
 | `V1-B-todas` | todas | 136 | 14 | 10 | 42 | 4 | 0.1923 | [0.096, 0.308] | 0.0161 | 0.0297 | 0.0000 | 0 |
 | `FINAL-B2-todas` | todas | 136 | 14 | 11 | 14 | 3 | 0.4385 | [0.229, 0.631] | 0.0172 | 0.0331 | 0.0034 | 17 sin cambio visible; 5 quema; 3 tala o desbroce; 3 cultivo o pasto; 1 otro; 1 río o erosión fluvial; +FP: 1 cultivo o pasto, 1 vía o construcción |
@@ -37,14 +37,16 @@ Evaluación única sobre la partición **`prueba`** (reservada sin tocar durante
 
 ## 4. Comparación multi-año en caché: B (v1) vs B2 (v2)
 
+Áreas calculadas a 10 m, la escala de las máscaras validadas. A 30 m la unidad mínima cartografiable se cuenta en píxeles de 30 m y exagera la reducción de B2 (ver `comparar_b_vs_b2.py`).
+
 | Par | Calidad | A v1 (km²) | B v1 (km²) | B2 v2 (km²) | Cambio B2 vs B (%) |
 |---|---|---:|---:|---:|---:|
-| 2019→2020 | confiable | 8.504 | 5.535 | 1.415 | -74.4 |
-| 2020→2021 | confiable | 7.564 | 4.599 | 3.235 | -29.7 |
-| 2021→2022 | confiable | 4.835 | 2.474 | 1.66 | -32.9 |
-| 2022→2023 | confiable | 7.629 | 4.4 | 3.109 | -29.3 |
-| 2023→2024 | confiable | 8.553 | 4.221 | 1.887 | -55.3 |
-| 2024→2025 | confiable | 13.408 | 7.38 | 1.569 | -78.7 |
+| 2019→2020 | confiable | 12.787 | 8.888 | 4.989 | -43.9 |
+| 2020→2021 | confiable | 12.379 | 8.072 | 7.542 | -6.6 |
+| 2021→2022 | confiable | 9.202 | 5.028 | 5.261 | 4.6 |
+| 2022→2023 | confiable | 12.74 | 7.702 | 8.532 | 10.8 |
+| 2023→2024 | confiable | 13.515 | 7.57 | 5.937 | -21.6 |
+| 2024→2025 | confiable | 18.527 | 10.668 | 5.252 | -50.8 |
 
 ## 5. Contraste contra registros SNGR: B (v1) vs B2 (v2)
 

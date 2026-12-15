@@ -222,8 +222,16 @@ export function ResultadosPage() {
     if (!rows.length) return null;
     const keys = Object.keys(rows[0]);
     const pairCol = keys[0];
-    const bCol = keys.find((k) => k.toLowerCase().includes("b ") || k.toLowerCase().includes("v1")) ?? keys[1];
-    const b2Col = keys.find((k) => k.toLowerCase().includes("b2")) ?? keys[2];
+    // Columnas de variantes_B_vs_B2_por_par.csv: "B_v1 (km²)" y "B2_v2 (km²)". Buscar "v1" a secas
+    // tomaba "A_v1 (km²)", la primera columna que lo contiene.
+    const bCol =
+      keys.find((k) => k.toLowerCase().startsWith("b_v1")) ??
+      keys.find((k) => k.toLowerCase().includes("b ") || k.toLowerCase().includes("v1")) ??
+      keys[1];
+    const b2Col =
+      keys.find((k) => k.toLowerCase().startsWith("b2_")) ??
+      keys.find((k) => k.toLowerCase().includes("b2")) ??
+      keys[2];
     const rainByYear = new Map(
       (rainAnnual?.filas ?? []).map((r) => [String(r.anio), Number(r.anomalia_pct ?? 0)])
     );

@@ -22,10 +22,10 @@ Se mantienen el filtro de pendiente y las demás reglas de B2. Se aplican cortes
 | 0.20 | P99.3 | 1 | 0 | 8 | 1.0000 | 0.0014 | 0.0027 |
 | 0.25 | — | 4 | 0 | 5 | 1.0000 | 0.0053 | 0.0105 |
 | 0.25 | P99.1 | 2 | 0 | 7 | 1.0000 | 0.0027 | 0.0054 |
-| 0.25 | P99.3 | 0 | 0 | 9 | — | 0.0000 | — |
+| 0.25 | P99.3 | 0 | 0 | 9 | — | 0.0000 | 0.0000 |
 | 0.30 | — | 2 | 0 | 7 | 1.0000 | 0.0026 | 0.0051 |
 | 0.30 | P99.1 | 1 | 0 | 8 | 1.0000 | 0.0014 | 0.0027 |
-| 0.30 | P99.3 | 0 | 0 | 9 | — | 0.0000 | — |
+| 0.30 | P99.3 | 0 | 0 | 9 | — | 0.0000 | 0.0000 |
 
 Entre las reglas que conservaron los **7 aciertos** de B2, la mayor precisión ponderada fue **0.5343**, con **6 falsas alarmas** frente a 6 en B2. Los resultados son exploratorios y se calcularon únicamente con etiquetas de calibración.
 

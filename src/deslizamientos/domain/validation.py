@@ -24,7 +24,11 @@ Implementa la evaluación propuesta en la revisión de literatura (secciones 6.2
    estratos raros (los detectados) sesgaría precisión y exhaustividad.
 
 Los cocientes con denominador cero se reportan como ``None`` ("no definido"), como pide la
-revisión, en lugar de 0 o 1.
+revisión, en lugar de 0 o 1. El F1 se calcula como ``2·TP / (2·TP + FP + FN)``: coincide con
+la media armónica de P y R cuando ambas existen, vale 0 cuando no hay aciertos pero sí errores
+(p. ej., un detector que no marca nada) y solo es ``None`` si TP = FP = FN = 0. Desde el commit
+5bc4712 los intervalos *bootstrap* del F1 cuentan esas réplicas sin aciertos como 0 en lugar de
+descartarlas, por lo que su límite inferior puede ser menor que el publicado antes.
 """
 
 from __future__ import annotations
